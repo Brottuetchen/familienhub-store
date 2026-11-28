@@ -1,0 +1,290 @@
+[
+ {
+  "day": 1,
+  "question": "Rund, bunt und glitzernd hänge ich am Tannenbaum, aber ich bin keine Frucht. Wer bin ich?",
+  "options": [
+   "Mandarine",
+   "Tannenzapfen",
+   "Christbaumkugel",
+   "Schneeball"
+  ],
+  "answer": "Christbaumkugel",
+  "note": "Früher hingen echte Äpfel am Baum. Die ersten Glaskugeln gab es im 19. Jahrhundert in Thüringen."
+ },
+ {
+  "day": 2,
+  "question": "Aus welchem Land stammt der Adventskranz?",
+  "options": [
+   "Schweden",
+   "Deutschland",
+   "USA",
+   "Italien"
+  ],
+  "answer": "Deutschland",
+  "note": "Der Hamburger Pfarrer Johann Hinrich Wichern stellte 1839 den ersten Adventskranz auf, mit Kerzen für jeden Tag bis Weihnachten."
+ },
+ {
+  "day": 3,
+  "question": "Was gibt Licht und wird dabei immer kürzer?",
+  "options": [
+   "Taschenlampe",
+   "Mond",
+   "Kerze",
+   "Glühwürmchen"
+  ],
+  "answer": "Kerze",
+  "note": "Ein Adventskranz brennt Stück für Stück herunter. Jede Woche kommt eine Kerze dazu."
+ },
+ {
+  "day": 4,
+  "question": "Gegeben sei eine Weihnachtsgans, idealisiert als homogene Kugel (Radius R, Temperaturleitfähigkeit α) im Vakuum, die zur Zeit t = 0 mit Gleichtemperatur in einen Ofen kommt, dessen Wärme sofort die Oberfläche auf die Ofentemperatur bringt (Dirichlet-Randbedingung). Für große t wird die Kerntemperatur vom ersten Eigenmode der Wärmeleitungsgleichung ∂T/∂t = α∇²T dominiert. Wie lautet die Zeitkonstante τ, mit der sich die Kerntemperatur der Ofentemperatur nähert?",
+  "options": [
+   "τ = πR²/α",
+   "τ = R/(πα)",
+   "τ = R²/(3α)",
+   "τ = R²/(π²α)"
+  ],
+  "answer": "τ = R²/(π²α)",
+  "note": "Keine Sorge, dieses Türchen ist absichtlich gemein. Wer hier richtig gerechnet hat, hat Physik studiert oder Glück gehabt. Die Gans ist trotzdem nach ein paar Stunden fertig."
+ },
+ {
+  "day": 5,
+  "question": "Donner, Blitz und Rudi ziehen in einer Reihe den Schlitten. Rudi läuft nicht ganz vorne. Blitz läuft direkt hinter Donner. Wer läuft ganz vorne?",
+  "options": [
+   "Blitz",
+   "Rudi",
+   "Komet",
+   "Donner"
+  ],
+  "answer": "Donner",
+  "note": "Donner und Blitzen gehören zu den acht Rentieren aus dem berühmten Weihnachtsgedicht von 1823."
+ },
+ {
+  "day": 6,
+  "question": "Der heilige Nikolaus lebte im 4. Jahrhundert als Bischof. In welcher Stadt, die heute zur Türkei gehört?",
+  "options": [
+   "Rom",
+   "Myra",
+   "Jerusalem",
+   "Wien"
+  ],
+  "answer": "Myra",
+  "note": "Myra heißt heute Demre. Der Nikolaustag am 6. Dezember erinnert an seinen Todestag."
+ },
+ {
+  "day": 7,
+  "question": "Ich bin ein Stern, aber ich leuchte nicht am Himmel. Du findest mich auf dem Plätzchenteller, mit Zimt, Mandeln und weißem Zuckerguss. Wer bin ich?",
+  "options": [
+   "Seestern",
+   "Sternschnuppe",
+   "Zimtstern",
+   "Polarstern"
+  ],
+  "answer": "Zimtstern",
+  "note": "Zimtsterne enthalten kein Mehl, der Teig besteht hauptsächlich aus gemahlenen Mandeln."
+ },
+ {
+  "day": 8,
+  "question": "Welche Pflanze mit leuchtend roten Blättern wird zu Weihnachten gern verschenkt und stammt ursprünglich aus Mexiko?",
+  "options": [
+   "Amaryllis",
+   "Christrose",
+   "Weihnachtsstern",
+   "Mistel"
+  ],
+  "answer": "Weihnachtsstern",
+  "note": "Die roten Hochblätter sind eigentlich gar keine Blüten. Die richtigen Blüten sind die kleinen gelben Punkte in der Mitte."
+ },
+ {
+  "day": 9,
+  "question": "Der 1. Advent ist am 29. November. Auf welches Datum fällt dann der 4. Advent?",
+  "options": [
+   "19. Dezember",
+   "20. Dezember",
+   "21. Dezember",
+   "24. Dezember"
+  ],
+  "answer": "20. Dezember",
+  "note": "Der Advent beginnt immer an einem Sonntag, vier Sonntage vor Weihnachten. Der 4. Advent liegt also genau drei Wochen nach dem 1. Advent."
+ },
+ {
+  "day": 10,
+  "question": "Welches Weihnachtsgebäck trägt den Namen eines Ganges im Bergwerk?",
+  "options": [
+   "Baumkuchen",
+   "Stollen",
+   "Gugelhupf",
+   "Streuselkuchen"
+  ],
+  "answer": "Stollen",
+  "note": "Die längliche Form soll an einen Stollen im Bergwerk erinnern. Der Dresdner Christstollen ist weltberühmt."
+ },
+ {
+  "day": 11,
+  "question": "Das Wort Advent kommt aus dem Lateinischen. Was bedeutet es?",
+  "options": [
+   "Geschenk",
+   "Ankunft",
+   "Licht",
+   "Warten"
+  ],
+  "answer": "Ankunft",
+  "note": "Gemeint ist die Ankunft von Jesus Christus. Das lateinische Wort lautet adventus."
+ },
+ {
+  "day": 12,
+  "question": "Ich bin rot-weiß gestreift, schmecke nach Pfefferminz und habe oben einen Haken. Man hängt mich an den Baum oder knabbert an mir. Wer bin ich?",
+  "options": [
+   "Gehstock",
+   "Regenschirm",
+   "Zuckerstange",
+   "Angelhaken"
+  ],
+  "answer": "Zuckerstange",
+  "note": "Der Legende nach soll der Haken an einen Hirtenstab erinnern. Auf Englisch heißt die Zuckerstange Candy Cane."
+ },
+ {
+  "day": 13,
+  "question": "3 Elfen packen in 3 Minuten 3 Geschenke ein, jeder Elf ist gleich schnell. Wie viele Minuten brauchen 9 Elfen für 9 Geschenke?",
+  "options": [
+   "1 Minute",
+   "9 Minuten",
+   "3 Minuten",
+   "27 Minuten"
+  ],
+  "answer": "3 Minuten",
+  "note": "Jeder Elf braucht für sein eigenes Geschenk 3 Minuten. Wenn alle gleichzeitig arbeiten, bleibt es bei 3 Minuten."
+ },
+ {
+  "day": 14,
+  "question": "In welchem Land gehört Brathähnchen von einer bekannten Fast-Food-Kette für viele Familien fest zum Weihnachtsessen?",
+  "options": [
+   "Schweden",
+   "Brasilien",
+   "Kanada",
+   "Japan"
+  ],
+  "answer": "Japan",
+  "note": "Seit den 1970er Jahren bestellen viele Japanerinnen und Japaner ihr Festessen schon Wochen vorher."
+ },
+ {
+  "day": 15,
+  "question": "Was hängt im Winter vom Dachrand, ist spitz und schmilzt in der Sonne?",
+  "options": [
+   "Wetterhahn",
+   "Eiszapfen",
+   "Schornstein",
+   "Dachrinne"
+  ],
+  "answer": "Eiszapfen",
+  "note": "Eiszapfen entstehen, wenn tagsüber Schnee schmilzt und das Wasser beim Abtropfen in der Kälte wieder gefriert."
+ },
+ {
+  "day": 16,
+  "question": "Welches berühmte Weihnachtslied wurde am Heiligabend 1818 in der Kirche von Oberndorf bei Salzburg zum ersten Mal gesungen?",
+  "options": [
+   "O Tannenbaum",
+   "Kling, Glöckchen",
+   "Oh, du fröhliche",
+   "Stille Nacht, heilige Nacht"
+  ],
+  "answer": "Stille Nacht, heilige Nacht",
+  "note": "Joseph Mohr schrieb den Text, Franz Xaver Gruber die Melodie. Beim ersten Mal wurde es mit der Gitarre begleitet."
+ },
+ {
+  "day": 17,
+  "question": "Du kommst nass vom Rodeln nach Hause. Was wird immer nasser, je mehr es trocknet?",
+  "options": [
+   "Föhn",
+   "Mütze",
+   "Handtuch",
+   "Heizung"
+  ],
+  "answer": "Handtuch",
+  "note": "Das Handtuch nimmt das Wasser von dir auf und wird dabei selbst nass."
+ },
+ {
+  "day": 18,
+  "question": "Welche Baumart wird in Deutschland am häufigsten als Weihnachtsbaum gekauft?",
+  "options": [
+   "Nordmanntanne",
+   "Blaufichte",
+   "Kiefer",
+   "Rotfichte"
+  ],
+  "answer": "Nordmanntanne",
+  "note": "Die Nordmanntanne verliert kaum Nadeln. Sie stammt ursprünglich aus dem Kaukasus."
+ },
+ {
+  "day": 19,
+  "question": "Anna, Ben und Clara haben je ein Geschenk: ein rotes, ein grünes und ein goldenes. Anna hat weder das rote noch das grüne. Ben hat nicht das grüne. Clara hat nicht das goldene. Welches Geschenk hat Clara?",
+  "options": [
+   "Rot",
+   "Gold",
+   "Blau",
+   "Grün"
+  ],
+  "answer": "Grün",
+  "note": "Anna muss das goldene haben, also bleibt für Ben nur das rote und für Clara das grüne."
+ },
+ {
+  "day": 20,
+  "question": "Nach einer alten englischen Tradition küsst man sich unter einem bestimmten Zweig. Welcher ist es?",
+  "options": [
+   "Tannenzweig",
+   "Efeuzweig",
+   "Stechpalmenzweig",
+   "Mistelzweig"
+  ],
+  "answer": "Mistelzweig",
+  "note": "Der Mistelzweig hängt oft über der Tür. Wer darunter steht, bekommt der Tradition nach einen Kuss."
+ },
+ {
+  "day": 21,
+  "question": "Um den 21. Dezember ist auf der Nordhalbkugel die längste Nacht des Jahres. Wie nennt man diesen Tag?",
+  "options": [
+   "Tagundnachtgleiche",
+   "Polarnacht",
+   "Wintersonnenwende",
+   "Neumond"
+  ],
+  "answer": "Wintersonnenwende",
+  "note": "Ab jetzt werden die Tage wieder länger. Viele Weihnachtsbräuche mit Licht gehen auf alte Mittwinterfeste zurück."
+ },
+ {
+  "day": 22,
+  "question": "Warum begegnen sich ein Eisbär und ein Pinguin in freier Wildbahn nie?",
+  "options": [
+   "Pinguine sind zu schnell",
+   "Eisbären schlafen im Winter",
+   "Pinguine fliegen im Winter weg",
+   "Sie leben an gegenüberliegenden Polen"
+  ],
+  "answer": "Sie leben an gegenüberliegenden Polen",
+  "note": "Eisbären leben in der Arktis rund um den Nordpol, Pinguine auf der Südhalbkugel, viele davon rund um die Antarktis."
+ },
+ {
+  "day": 23,
+  "question": "Wie viele Rentiere ziehen den Schlitten des Weihnachtsmanns in dem berühmten Gedicht von 1823, noch ohne Rudolph?",
+  "options": [
+   "Sechs",
+   "Acht",
+   "Neun",
+   "Zwölf"
+  ],
+  "answer": "Acht",
+  "note": "Rudolph kam erst 1939 dazu, als Werbefigur einer amerikanischen Warenhauskette."
+ },
+ {
+  "day": 24,
+  "question": "Ich bringe in vielen Familien am Heiligabend die Geschenke. Ich habe goldene Locken und Flügel und niemand hat mich je gesehen. Wer bin ich?",
+  "options": [
+   "Weihnachtsmann",
+   "Nikolaus",
+   "Osterhase",
+   "Christkind"
+  ],
+  "answer": "Christkind",
+  "note": "Frohe Weihnachten! Das Christkind kommt vor allem in Süddeutschland, Österreich und der Schweiz."
+ }
+]

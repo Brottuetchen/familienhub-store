@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "familienhub-plugin-advent"
+version = "1.0.0"
+description = "Familienhub plugin: an advent calendar with a riddle behind every door"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+# Only what the hub does not ship (fastapi, httpx, pydantic ... come from the hub).
+dependencies = []
+
+[project.entry-points."familienhub.plugins"]
+advent = "fh_plugin_advent.plugin:AdventPlugin"
+
+[tool.setuptools.packages.find]
+include = ["fh_plugin_advent*"]
+
+[tool.setuptools.package-data]
+fh_plugin_advent = ["riddles.json", "page.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

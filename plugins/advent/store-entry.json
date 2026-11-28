@@ -1,0 +1,20 @@
+{
+  "type": "plugin",
+  "id": "advent",
+  "name": {"de": "Adventskalender", "en": "Advent calendar"},
+  "summary": {
+    "de": "24 Türchen mit Rätseln, pro Person gelöst, mit Konfetti, Überraschungen und täglicher Erinnerung.",
+    "en": "24 doors with riddles, solved per person, with confetti, surprises and a daily reminder."
+  },
+  "description": {
+    "de": "Ein Adventskalender mit 24 Türchen und einem Rätsel hinter jedem: Jede Person im Hub hat ihren eigenen Fortschritt. Türchen N öffnet sich am N. Dezember (Europe/Berlin), verpasste Türchen lassen sich bis zum 6. Januar nachholen. Die Antwort wird auf dem Hub geprüft, die richtige Lösung kommt erst nach dem Lösen zur Seite. Richtig geraten gibt es Konfetti und optional eine Überraschung, die der Admin pro Tag (oder pro Person) festlegt. Die 24 Rätsel sind mitgeliefert und lassen sich in der Seite bearbeiten. Täglich eine Erinnerung vom 1. bis 24. Dezember (Uhrzeit einstellbar, pro Person abschaltbar) und eine Karte auf „Heute“. Das Plugin speichert nur Dateien im Datenordner des Hubs und kontaktiert keine anderen Server. Benötigt einen Hub mit persönlichen Plugin-Einstellungen, Plugin-Seiten und Heute-Karten.",
+    "en": "An advent calendar with 24 doors and a riddle behind each one: every person on the hub has their own progress. Door N opens on December N (Europe/Berlin), missed doors can be caught up until January 6. The answer is checked on the hub, the right solution only reaches the page after solving. A right answer brings confetti and an optional surprise the admin sets per day (or per person). The 24 riddles are included and can be edited on the page. A daily reminder from December 1 to 24 (time configurable, can be switched off per person) and a card on Today. The plugin only stores files in the hub's data folder and contacts no other server. Needs a hub with personal plugin settings, plugin pages and Today cards."
+  },
+  "author": "Familienhub",
+  "repo": "https://github.com/Brottuetchen/familienhub-store",
+  "path": "plugins/advent",
+  "sha": "TBD",
+  "version": "1.0.0",
+  "screenshots": [],
+  "tags": ["advent", "christmas", "riddles", "family", "today"]
+}
