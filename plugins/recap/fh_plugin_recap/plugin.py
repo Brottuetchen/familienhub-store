@@ -4,7 +4,7 @@ What it does:
 
 - Every month (scheduled job) it builds, for each person who connected at least one source in *More -> My
   connections*, a story page about the previous month: Jellyfin viewing (Playback Reporting), ListenBrainz music,
-  Audiobookshelf, podcasts (Nextcloud GPodder Sync), Immich photos and games (ES-DE play statistics, Steam library), with a soundtrack from Navidrome.
+  Audiobookshelf, podcasts (Nextcloud GPodder Sync), Immich photos and games (ES-DE play statistics, Steam library, PlayStation play time and trophies), with a soundtrack from Navidrome.
 - On 1 January it also builds the annual recap ("Jahresrückblick") of the year that just ended, from the same sources over the
   whole year; ``POST .../build?year=YYYY`` builds a finished year on demand. It lives next to the months (``2026/``, ``2026.json``).
 - The story is a page of the plugin (``pages``): the app opens it through a signed, short-lived link. Posters,
@@ -58,6 +58,7 @@ PAGE_ID = "recaps"
 NEEDS_HUB = "a Familienhub with personal plugin settings and plugin pages"
 COMPATIBLE = get_personal_setting is not None and hasattr(Plugin, "page") and hasattr(Plugin, "personal_settings")
 TEST_TIMEOUT = 6.0
+PSN_EXPIRED = "Anmeldung abgelaufen – neuen NPSSO-Schlüssel eintragen"
 
 GLOBAL_KEYS = ("RECAP_JELLYFIN_URL", "RECAP_JELLYFIN_TOKEN", "RECAP_ABS_URL", "RECAP_IMMICH_URL",
                "RECAP_NAVIDROME_URL", "RECAP_NEXTCLOUD_URL", "RECAP_GAMES_DIR", "RECAP_ROMM_URL",
@@ -65,7 +66,7 @@ GLOBAL_KEYS = ("RECAP_JELLYFIN_URL", "RECAP_JELLYFIN_TOKEN", "RECAP_ABS_URL", "R
 PERSONAL_KEYS = ("RECAP_JELLYFIN_USER", "RECAP_LISTENBRAINZ_USER", "RECAP_LISTENBRAINZ_TOKEN", "RECAP_ABS_TOKEN",
                  "RECAP_IMMICH_KEY", "RECAP_NAVIDROME_USER", "RECAP_NAVIDROME_PASSWORD", "RECAP_NEXTCLOUD_USER",
                  "RECAP_NEXTCLOUD_APP_PASSWORD", "RECAP_GAMES_DEVICES", "RECAP_RA_USERNAME", "RECAP_RA_API_KEY",
-                 "RECAP_STEAM_ID", "RECAP_STEAM_API_KEY")
+                 "RECAP_STEAM_ID", "RECAP_STEAM_API_KEY", "RECAP_PSN_NPSSO")
 
 router = APIRouter(prefix=f"/api/plugins/{PLUGIN_ID}", tags=[PLUGIN_ID])
 
@@ -115,6 +116,7 @@ def load_config(user_id: int, overrides: Optional[Dict[str, str]] = None) -> col
         games_devices=collectors.parse_devices(mine("RECAP_GAMES_DEVICES")),
         ra_username=mine("RECAP_RA_USERNAME"), ra_api_key=mine("RECAP_RA_API_KEY"),
         steam_id=mine("RECAP_STEAM_ID"), steam_api_key=mine("RECAP_STEAM_API_KEY"),
+        psn_npsso=mine("RECAP_PSN_NPSSO"),
     )
 
 
@@ -314,7 +316,7 @@ async def _check(client: httpx.AsyncClient, name: str, call) -> str:
 class RecapPlugin(Plugin):
     def __init__(self) -> None:
         super().__init__(
-            id=PLUGIN_ID, name="Recap", version="1.8.1",
+            id=PLUGIN_ID, name="Recap", version="1.9.0",
             description="A monthly recap per person: series, music, audiobooks, podcasts, photos, games and achievements as a story.",
             capabilities=frozenset(),
             settings=(
@@ -345,6 +347,7 @@ class RecapPlugin(Plugin):
                 Setting("RECAP_RA_API_KEY", "RetroAchievements API key", secret=True, required=False, type="password"),
                 Setting("RECAP_STEAM_ID", "Steam ID (SteamID64)", required=False),
                 Setting("RECAP_STEAM_API_KEY", "Steam Web API key", secret=True, required=False, type="password"),
+                Setting("RECAP_PSN_NPSSO", "PlayStation (NPSSO key)", secret=True, required=False, type="password"),
             ),
             pages=(Page(PAGE_ID, {"de": "Rückblicke", "en": "Recaps"}, "celebration"),),
         )
@@ -374,6 +377,8 @@ class RecapPlugin(Plugin):
                 pass
         for uid in ids:  # the daily Steam snapshot (one request per person, only until it worked)
             await build.snapshot_steam(uid, load_config(uid), _tz())
+        for uid in ids:  # the daily PlayStation snapshot (same rules)
+            await build.snapshot_psn(uid, load_config(uid), _tz())
         year = last_year()  # the annual recap is built in January only, for the year that just ended
         for uid in ids:  # a notification that did not go out yet (rate limit, restart in between)
             for period in (month, year):
@@ -571,6 +576,14 @@ class RecapPlugin(Plugin):
                             return "no games visible (set the profile's game details to public)"
                         return "connected"
                     lines.append(await _check(client, "Steam", steam))
+            if cfg.psn_npsso:
+                async def psn():
+                    try:
+                        await collectors.psn_token(client, cfg)
+                    except collectors.PsnAuthError:
+                        return PSN_EXPIRED
+                    return "connected"
+                lines.append(await _check(client, "PlayStation", psn))
         if not lines:
             return {"ok": True, "level": "info", "message": "Nothing to test yet. Fill in at least one account."}
         failed = [ln for ln in lines if not ln.endswith("connected")]

@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import logging
 import shutil
 from typing import Any, Awaitable, Callable, Dict, Optional, Set, Tuple
 
 
 from . import collectors, store, story, year as yearly
 
+log = logging.getLogger("plugin.recap")
 BUILD_TIMEOUT = 15 * 60  # seconds for one whole build
 MAX_ATTEMPTS = 3
 RETRY_AFTER = 6 * 3600  # seconds between failed attempts
@@ -92,15 +94,27 @@ def steam_states(user_id: int, start, end):
     return base, final, dt.datetime.fromisoformat(later[0]).replace(tzinfo=start.tzinfo)
 
 
+def psn_states(user_id: int, start, end):
+    """``(baseline, end state)`` of the PlayStation game list for [start, end), chosen like ``game_states``; without a later
+    snapshot the end state is None (ask PlayStation now)."""
+    days = store.psn_days(user_id)
+    first, after = start.date().isoformat(), end.date().isoformat()
+    before = [d for d in days if d <= first]
+    later = [d for d in days if d >= after]
+    return (store.read_psn(user_id, before[-1]) if before else None), (store.read_psn(user_id, later[0]) if later else None)
+
+
 def year_firsts(user_id: int, start, end) -> Dict[str, Any]:
     """The earliest game and Steam snapshots *inside* [start, end) and the day of the earlier one: what the annual recap
     counts from when there is no snapshot from before the year (they only began during it)."""
     first, last = start.date().isoformat(), end.date().isoformat()
     games = [d for d in store.game_days(user_id) if first <= d < last]
     steam = [d for d in store.steam_days(user_id) if first <= d < last]
+    psn = [d for d in store.psn_days(user_id) if first <= d < last]
     return {"first": store.read_games(user_id, games[0]) if games else None,
             "steam_first": store.read_steam(user_id, steam[0]) if steam else None,
-            "since": min(games[:1] + steam[:1]) if games or steam else None}
+            "psn_first": store.read_psn(user_id, psn[0]) if psn else None,
+            "since": min(games[:1] + steam[:1] + psn[:1]) if games or steam or psn else None}
 
 
 async def snapshot_steam(user_id: int, cfg: collectors.Config, tz) -> bool:
@@ -121,6 +135,31 @@ async def snapshot_steam(user_id: int, cfg: collectors.Config, tz) -> bool:
         return False
 
 
+_PSN_WARNED: Dict[int, str] = {}
+
+
+async def snapshot_psn(user_id: int, cfg: collectors.Config, tz) -> bool:
+    """Writes today's PlayStation snapshot unless there is one already (like ``snapshot_steam``). An expired NPSSO key is
+    logged once a day and person (without the key); every other failure is silent and tried again on the next run."""
+    if not cfg.psn_npsso:
+        return False
+    try:
+        day = dt.datetime.now(tz).date().isoformat()
+        if store.psn_path(user_id, day).exists():
+            return False
+        async with collectors.new_client() as client:
+            state = await collectors.psn_library(client, cfg)
+        store.write_psn(user_id, day, state)
+        return True
+    except collectors.PsnAuthError:
+        if _PSN_WARNED.get(user_id) != day:
+            _PSN_WARNED[user_id] = day
+            log.warning("PlayStation: sign-in expired, a new NPSSO key has to be entered (user %s)", user_id)
+        return False
+    except Exception:  # noqa: BLE001 - never disturbs the scheduler or the build
+        return False
+
+
 async def _collect(user_id: int, cfg: collectors.Config, start, end, tz, img, data: Dict[str, Any], *, year: bool = False) -> None:
     """Runs every source the person connected over [start, end) into ``data`` (a failing source is noted in ``data["errors"]``
     and leaves an empty entry), then totals and soundtrack. ``year``: the annual variant (more history pages, daily minutes,
@@ -136,11 +175,14 @@ async def _collect(user_id: int, cfg: collectors.Config, start, end, tz, img, da
             "photos": lambda: collectors.collect_immich(client, cfg, start, end, img, **({"per_month": True, "max_pages": 300} if year else {})),
             "games": lambda: collectors.collect_games(client, cfg, start, end, img, *game_states(user_id, start, end), covers,
                                                       steam_states(user_id, start, end), data["errors"],
-                                                      **({"year": year_firsts(user_id, start, end)} if year else {})),
+                                                      **({"year": year_firsts(user_id, start, end)} if year else {}),
+                                                      psn=psn_states(user_id, start, end)),
+            "psn_trophies": lambda: collectors.collect_psn_trophies(client, cfg, start, end, img, covers),
             "retroachievements": lambda: collectors.collect_retroachievements(client, cfg, start, end, img, covers),
             "pc_achievements": lambda: collectors.collect_pc_achievements(client, cfg, start, end, img, covers),
         }
-        wanted = cfg.sources() + (["pc_achievements"] if cfg.games_devices else [])  # read from the same device files as the games
+        wanted = cfg.sources() + (["pc_achievements"] if cfg.games_devices else []) + (["psn_trophies"] if cfg.psn_npsso else [])  # read from the same device files as the games
+        await snapshot_psn(user_id, cfg, tz)
         await snapshot_steam(user_id, cfg, tz)  # a build on demand also keeps today's state (no-op if taken)
         for key, step in steps.items():
             if key not in wanted:
@@ -151,7 +193,7 @@ async def _collect(user_id: int, cfg: collectors.Config, start, end, tz, img, da
             except Exception as exc:  # noqa: BLE001 - a broken source must not stop the recap
                 data[key] = {}
                 data["errors"][key] = collectors.describe_error(exc)
-        data["retroachievements"] = collectors.merge_achievements(data.get("retroachievements"), data.get("pc_achievements"))
+        data["retroachievements"] = collectors.merge_achievements(data.get("retroachievements"), data.get("pc_achievements"), data.get("psn_trophies"))
         data["totals"] = compute_totals(data)
         data["soundtrack"] = []
         try:
@@ -367,4 +409,4 @@ def start(user_id: int, month: str, cfg: collectors.Config, tz, *, redesign: boo
     return "started"
 
 
-__all__ = ["BuildFailed", "build_month", "build_year", "preview_bounds", "drop_preview", "year_bounds", "year_firsts", "snapshot_games", "snapshot_steam", "game_states", "steam_states", "start", "busy", "is_running", "prev_month", "month_bounds"]
+__all__ = ["BuildFailed", "build_month", "build_year", "preview_bounds", "drop_preview", "year_bounds", "year_firsts", "snapshot_games", "snapshot_steam", "snapshot_psn", "psn_states", "game_states", "steam_states", "start", "busy", "is_running", "prev_month", "month_bounds"]

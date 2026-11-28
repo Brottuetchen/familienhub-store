@@ -4,10 +4,10 @@
     "de": "Rückblick",
     "en": "Recap"
   },
-  "version": "1.8.1",
+  "version": "1.9.0",
   "description": {
-    "de": "Ein Monats- und Jahresrückblick pro Person als Story (wie bei Musikdiensten zum Jahresende): Serien und Filme aus Jellyfin, Musik aus ListenBrainz, Hörbücher aus Audiobookshelf, Podcasts über Nextcloud, Fotos aus Immich, Spielzeiten aus ES-DE und Steam, Cover aus RomM und Steam und Erfolge aus RetroAchievements, dazu Ausschnitte aus Navidrome als Soundtrack. Jede Person verbindet ihre eigenen Konten unter „Meine Verbindungen“.",
-    "en": "A monthly and annual recap per person as a story (like a music service's year in review): series and films from Jellyfin, music from ListenBrainz, audiobooks from Audiobookshelf, podcasts through Nextcloud, photos from Immich, game play time from ES-DE and Steam, covers from RomM and Steam and achievements from RetroAchievements, with clips from Navidrome as the soundtrack. Everybody connects their own accounts under My connections."
+    "de": "Ein Monats- und Jahresrückblick pro Person als Story (wie bei Musikdiensten zum Jahresende): Serien und Filme aus Jellyfin, Musik aus ListenBrainz, Hörbücher aus Audiobookshelf, Podcasts über Nextcloud, Fotos aus Immich, Spielzeiten aus ES-DE, Steam und PlayStation, Cover aus RomM, Steam und PlayStation, Erfolge aus RetroAchievements und PlayStation-Trophäen, dazu Ausschnitte aus Navidrome als Soundtrack. Jede Person verbindet ihre eigenen Konten unter „Meine Verbindungen“.",
+    "en": "A monthly and annual recap per person as a story (like a music service's year in review): series and films from Jellyfin, music from ListenBrainz, audiobooks from Audiobookshelf, podcasts through Nextcloud, photos from Immich, game play time from ES-DE, Steam and PlayStation, covers from RomM, Steam and PlayStation, achievements from RetroAchievements and PlayStation trophies, with clips from Navidrome as the soundtrack. Everybody connects their own accounts under My connections."
   },
   "author": "Familienhub",
   "homepage": "https://github.com/Brottuetchen/familienhub-store",
@@ -313,6 +313,19 @@
       },
       "type": "password",
       "required": false
+    },
+    {
+      "key": "RECAP_PSN_NPSSO",
+      "label": {
+        "de": "PlayStation (NPSSO-Schlüssel)",
+        "en": "PlayStation (NPSSO key)"
+      },
+      "help": {
+        "de": "Optional. Melde dich auf playstation.com an und öffne dann ca.account.sony.com/api/v1/ssocookie: der 64-stellige Wert hinter „npsso“ ist dein Schlüssel. Er läuft nach etwa zwei Monaten ab und muss dann neu eingetragen werden. Spielzeiten und Trophäen deiner PS4/PS5 kommen in den Rückblick.",
+        "en": "Optional. Sign in at playstation.com, then open ca.account.sony.com/api/v1/ssocookie: the 64-character value after \"npsso\" is your key. It expires after about two months and then has to be entered again. Play time and trophies of your PS4/PS5 go into the recap."
+      },
+      "type": "password",
+      "required": false
     }
   ],
   "pages": [
@@ -336,7 +349,11 @@
     "store.steampowered.com",
     "cdn.cloudflare.steamstatic.com",
     "retroachievements.org",
-    "media.retroachievements.org"
+    "media.retroachievements.org",
+    "ca.account.sony.com",
+    "m.np.playstation.com",
+    "image.api.playstation.com",
+    "psnobj.prod.dl.playstation.net"
   ],
   "capabilities": []
 }

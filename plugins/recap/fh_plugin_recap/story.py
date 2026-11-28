@@ -278,8 +278,8 @@ def ach_lead(ra, plain=False):
     and ports (``pc_total``, merged in by ``collectors.merge_achievements``) are named separately, so the source stays visible.
     The games run on a PC (Anker Launcher, the Bloodborne port), not on a console: they are named "am PC"."""
     b = (lambda x: x) if plain else (lambda x: f"<b>{x}</b>")  # noqa: E731
-    pc = ra.get("pc_total", 0)
-    rt = ra["total"] - pc
+    pc, psn = ra.get("pc_total", 0), ra.get("psn_total", 0)
+    rt = ra["total"] - pc - psn
     hc = ra.get("hardcore", 0)
     out = ""
     if rt:
@@ -287,11 +287,17 @@ def ach_lead(ra, plain=False):
         out = (f"{b(de_num(ra['points']))} Punkte"
                + (f", davon {hc} im Hardcore-Modus" if hc and hc < rt else ", alle im Hardcore-Modus" if hc else "")
                + f" in {games} {'Spiel' if games == 1 else 'Spielen'}"
-               + (" bei RetroAchievements." if pc else "."))
+               + (" bei RetroAchievements." if pc or psn else "."))
     if pc:
         pg = ra.get("pc_games_count", 0)
         out += (" Dazu " if rt else "Freigeschaltet ") + (f"{pc} {'Erfolg' if pc == 1 else 'Erfolge'} in {pg} {'Spiel' if pg == 1 else 'Spielen'} am PC."
                                                               if rt else f"in {pg} {'Spiel' if pg == 1 else 'Spielen'} am PC.")
+    if psn:  # PlayStation trophies are named "Trophäen" and "auf der PlayStation", so they never read as PC achievements
+        pg = ra.get("psn_games_count", 0)
+        plat = (ra.get("psn_types") or {}).get("platinum", 0)
+        tail = f" ({plat} Platin)" if plat else ""
+        out += (" Dazu " if rt or pc else "Freigeschaltet") + (f"{psn} {'Trophäe' if psn == 1 else 'Trophäen'}{tail} in {pg} {'Spiel' if pg == 1 else 'Spielen'} auf der PlayStation."
+                                                                   if rt or pc else f": {psn} {'Trophäe' if psn == 1 else 'Trophäen'} in {pg} {'Spiel' if pg == 1 else 'Spielen'} auf der PlayStation{f', darunter {plat} Platin' if plat else ''}.")
     return out
 
 
@@ -299,6 +305,8 @@ def ach_meta(x):
     """The small line under an achievement tile: points (RetroAchievements) or the platform of a PC game (Bloodborne's PS4 trophies come from the PC port)."""
     if x.get("points"):
         return f"{de_num(x['points'])} Punkte"
+    if x.get("source") == "psn":
+        return "PlayStation"
     return "PC" if x.get("source") in ("pc", "anker", "ps4") else ""
 
 
@@ -576,7 +584,7 @@ def render(data, prev, history):
                                                 f'{img(cover, "poster tilt") if cover else ""}', None))
     if hl.get("ra_awards"):
         aw = hl["ra_awards"]
-        names = {"mastered": "gemeistert", "completed": "abgeschlossen", "beaten": "durchgespielt", "beaten_soft": "durchgespielt"}
+        names = {"mastered": "gemeistert", "completed": "abgeschlossen", "beaten": "durchgespielt", "beaten_soft": "durchgespielt", "platinum": "platiniert"}
         li = "".join(f'<li>{img(a.get("icon"), "th", a["title"])}<b>{e(a["title"])}</b><span>{e(a.get("console") or "")} · '
                      f'{names.get(a["kind"], "geschafft")}{"" if a.get("hardcore") else " (Softcore)"}</span></li>' for a in aw)
         special.setdefault("ra", []).append(("ra_awards", f'<p class="kicker">Geschafft</p><h2 class="title">{e(aw[0]["title"])}</h2>'

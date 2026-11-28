@@ -16,6 +16,7 @@ Per person means: the admin enters only the addresses of the services (and one J
 | Podcasts | AntennaPod listening through Nextcloud GPodder Sync | Nextcloud address, user name and app password |
 | Immich | Photos and videos, busiest day, places, a few highlight pictures, trips | your API key |
 | Games (ES-DE device files) | Play time per game and device, plus **achievements of Anker Launcher games and PS4 trophies of the Bloodborne port**, read from `_achievements` in the same device files (see below) | the device names in *Game devices (ES-DE)*; names, descriptions and icons need your Steam Web API key |
+| PlayStation (PS4/PS5) | Play time per game (daily snapshots, shown as PS5 / PS4 in the games) and trophies earned in the month, platinum = completed game (see below) | your NPSSO key |
 | Navidrome | The soundtrack: ten short clips of your favourite tracks | your user name and password |
 
 A source whose server address is empty, or for which a person entered nothing, is skipped. A source that fails while building is skipped, too, and only noted in the snapshot (`errors`); the rest of the recap is still built. Slides appear only for sources that delivered data. There is no language model: the texts are text blocks, every statement comes straight from the data. The story texts are German; translating them is a follow-up.
@@ -37,6 +38,14 @@ The device-file script `esde-romm-sync` (Steam Deck / PC) collects achievements 
 ```
 
 The plugin reads this block from the devices in *Game devices (ES-DE)* (like play time) and counts only unlocks whose time lies in the period (month, interim state or year). With a Steam Web API key and a known `steam_app_id` it asks `ISteamUserStats/GetSchemaForGame` for the German name, description and icon; without a key or a match the raw name from the file is shown. They appear on the existing "Achievements" slide (and the annual one) together with RetroAchievements: RetroAchievements keeps its points, the PC part is named separately ("Dazu 3 Erfolge in 2 Spielen am PC"), games show their platform ("PC") and tiles without points show the platform instead of points. All of these games run on the PC (Anker Launcher, the Bloodborne PC port), so the PS4 trophies are labelled "PC" too. The block is optional; devices without it just add nothing.
+
+## PlayStation play time and trophies (1.9.0)
+
+Optional, per person: *PlayStation (NPSSO key)* under *My connections*. To get the key, sign in at playstation.com in a browser, then open `https://ca.account.sony.com/api/v1/ssocookie` and copy the 64-character value after `npsso`. The key expires after about two months; then *Test connection* says "PlayStation: Anmeldung abgelaufen – neuen NPSSO-Schlüssel eintragen" and the new key has to be entered (the scheduler logs this once a day, without the key). Empty = no PlayStation.
+
+- **Play time.** The plugin signs in like the PlayStation app (NPSSO key → one-time code → short-lived access token, kept in memory only) and reads the PS4/PS5 game list (`gamelist/v2`, paginated). Like ES-DE and Steam the list only knows cumulative play time, so it gets a daily snapshot `psn/<date>.json` (taken by the scheduled job or a build on demand, one login and a few requests per day). A month is the end state minus the latest snapshot on or before its first day; a title missing from that snapshot counts from zero unless it was first played before the month. Without such a snapshot (the first month) only titles *first played* in the month and not touched after it count, with their whole play time: the list has no "last two weeks" figure, so older lifetime totals are never used. PlayStation titles join the games ranking as **PS5** or **PS4** with the cover from Sony's CDN. They always stay their own entries, even if the same game also appears from ES-DE or Steam.
+- **Trophies.** The trophy titles that changed in the period are read (newest first, at most 30 per build, sequential requests with a small pause); the trophies earned in the period are counted. They are added to the **Achievements** slides next to RetroAchievements: RetroAchievements keeps its points, the PlayStation part is named separately ("Dazu 12 Trophäen (1 Platin) in 3 Spielen auf der PlayStation"), tiles show the platform instead of points, and the rarest trophies (by Sony's earn rate) get the badge pictures. A **platinum trophy earned in the period counts as a completed game** and appears on the "Geschafft" slide as "platiniert".
+- A failing PlayStation request only leaves PlayStation out (recorded as `psn` / `psn_trophies` in `errors`). The unofficial API can change without notice. The key and tokens are never logged, stored in snapshots or shown in an error.
 
 ## Annual recap (Jahresrückblick)
 
@@ -88,6 +97,7 @@ Personal (*More → My connections*), all optional; the form has a *Test connect
 | `RECAP_NAVIDROME_USER`, `RECAP_NAVIDROME_PASSWORD` | Your Navidrome login (used with Subsonic token authentication, the password is never sent). Secret. |
 | `RECAP_NEXTCLOUD_USER`, `RECAP_NEXTCLOUD_APP_PASSWORD` | Your Nextcloud user name and an **app password**. Secret. |
 | `RECAP_RA_USERNAME`, `RECAP_RA_API_KEY` | Your RetroAchievements user name and Web API key (retroachievements.org → Settings → Keys). The key is a secret. Empty (either one) = no achievements slide. |
+| `RECAP_PSN_NPSSO` | Your PlayStation NPSSO key (see above). A secret; expires after about two months. Empty = no PlayStation. |
 | `RECAP_STEAM_ID`, `RECAP_STEAM_API_KEY` | Your SteamID64 (17 digits) and a Steam Web API key (steamcommunity.com/dev/apikey). The key is a secret. The profile's game details must be public. Empty (either one) = no Steam. |
 
 RetroAchievements: the achievements you earned in the month (`API_GetAchievementsEarnedBetween`, month boundaries in the hub's timezone) become an *Achievements* slide right after the games: count, points, the rarest achievements as a badge grid and the games with the most achievements. Games mastered or beaten in the month (`API_GetUserAwards`) get a slide of their own. Badges and icons are downloaded at build time like all other pictures (placeholder tiles when one fails). A failing RA request only leaves the slide out. The key is sent as the API requires (query parameter), is never logged and never stored in the recap.
@@ -136,6 +146,7 @@ The snapshots are also the memory of the design engine: a person's history is th
 ## Hosts contacted
 
 - `api.listenbrainz.org` (listens, statistics), `coverartarchive.org` and, through its redirects, `archive.org` (cover art).
+- `ca.account.sony.com` (sign-in), `m.np.playstation.com` (game list and trophies) and the picture hosts `image.api.playstation.com`, `psnobj.prod.dl.playstation.net` for covers and trophy icons, only with an NPSSO key.
 - Your own Jellyfin, Audiobookshelf, Immich, Navidrome and Nextcloud, at the addresses the admin enters.
 - The **podcast feed addresses and cover images from your own AntennaPod subscriptions**, to read the podcast title and cover. Only `http(s)` is followed, feeds with a DOCTYPE or entity declaration and feeds over 3 MB are ignored.
 

@@ -12,6 +12,7 @@ Layout below the hub's data directory (no database tables)::
                                 the interim state of the running month (never announced, not part of the design memory)
         games/2026-10-31.json   daily state of the game statistics (cumulative play time per device and game)
         steam/2026-10-31.json   daily state of the Steam library (cumulative play time per app id)
+        psn/2026-10-31.json     daily state of the PlayStation game list (cumulative play time per title id)
 
 Everything a person can ask for through a page link is mapped to one of these files by *building* the path from
 validated parts, never by joining what the browser sent.
@@ -226,6 +227,31 @@ def read_steam(user_id: int, day: str) -> Optional[Dict[str, Any]]:
 
 def write_steam(user_id: int, day: str, data: Dict[str, Any]) -> None:
     _atomic_write(steam_path(user_id, day), json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
+# --- daily PlayStation snapshots (own folder, like Steam's) -------------------------------------------------------
+
+def psn_path(user_id: int, day: str) -> Path:
+    if not DAY_RE.match(day):
+        raise ValueError("bad day")
+    return user_dir(user_id) / "psn" / f"{day}.json"
+
+
+def psn_days(user_id: int) -> List[str]:
+    """The days that have a PlayStation snapshot, oldest first."""
+    try:
+        names = os.listdir(user_dir(user_id) / "psn")
+    except OSError:
+        return []
+    return sorted(n[:-5] for n in names if n.endswith(".json") and DAY_RE.match(n[:-5]))
+
+
+def read_psn(user_id: int, day: str) -> Optional[Dict[str, Any]]:
+    return read_json(psn_path(user_id, day))
+
+
+def write_psn(user_id: int, day: str, data: Dict[str, Any]) -> None:
+    _atomic_write(psn_path(user_id, day), json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
 # --- failed attempts (so a broken month is not retried every hour) ---------------------------------------------
