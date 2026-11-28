@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Adventskalender</title>
+<style>
+:root{--red:#d42426;--red2:#a51b1d;--green:#165b33;--green2:#0e3d22;--gold:#f8b229;--ink:#fff8e7;--glass:rgba(255,255,255,.1);--line:rgba(255,255,255,.22)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--ink);background:#0b2a19;background:linear-gradient(180deg,#07130c 0%,var(--green2) 55%,var(--green) 100%);background-attachment:fixed;line-height:1.4}
+.fancy{font-family:"Mountains of Christmas","Chalkboard SE","Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-weight:700}
+main{position:relative;z-index:2;max-width:560px;margin:0 auto;padding:max(56px,calc(env(safe-area-inset-top) + 40px)) 16px calc(env(safe-area-inset-bottom) + 28px)}
+@media(min-width:700px){main{max-width:760px}}
+h1{margin:0;text-align:center;font-size:clamp(2rem,9vw,3rem);color:var(--gold);text-shadow:2px 2px 4px rgba(0,0,0,.5)}
+.sub{text-align:center;margin:.3rem 0 1.1rem;color:#e9e2cc;min-height:1.4em}
+.bar{height:8px;border-radius:99px;background:var(--glass);margin:0 auto 1.1rem;max-width:320px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ffd86b);border-radius:99px;transition:width .6s}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(6,1fr);gap:14px}}
+.door{position:relative;aspect-ratio:1/1.08;border:0;border-radius:14px;font:inherit;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;
+ background:linear-gradient(160deg,var(--red),var(--red2));box-shadow:0 4px 10px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.18);transition:transform .15s}
+.door:active{transform:scale(.95)}
+.door b{font-size:clamp(1.4rem,7vw,2rem);font-family:"Mountains of Christmas","Chalkboard SE","Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+.door small{font-size:1.05rem;line-height:1}
+.door.locked{background:linear-gradient(160deg,#4b5a50,#37433b);color:#cdd6cf;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+.door.solved{background:linear-gradient(160deg,#2f8f55,#1d6b3d);box-shadow:0 2px 6px rgba(0,0,0,.3),inset 0 0 0 2px rgba(248,178,41,.55)}
+.door.today:not(.solved){animation:pulse 1.8s infinite;box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(248,178,41,.6)}
+.door.nope{animation:shake .4s}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:20px 18px;box-shadow:0 8px 32px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card h2{margin:0 0 .4rem;color:var(--gold);font-size:1.9rem;text-align:center}
+.q{font-size:1.15rem;margin:.4rem 0 1rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.opt{display:block;width:100%;margin:10px 0;padding:14px;border:0;border-radius:12px;font:inherit;font-size:1.05rem;font-weight:700;color:#2b2b2b;background:rgba(255,255,255,.93);cursor:pointer;text-align:center;overflow-wrap:anywhere;transition:transform .15s,background .2s}
+.opt:active{transform:scale(.98)}
+.opt[disabled]{cursor:default}
+.opt.bad{background:#f4b5b6;color:#7a1214;text-decoration:line-through;animation:shake .4s}
+.opt.good{background:#b9efc9;color:#0f4a25;box-shadow:0 0 0 3px var(--gold)}
+.opt.dim{opacity:.55}
+.msg{min-height:1.5em;text-align:center;font-weight:700;margin:.5rem 0}
+.msg.bad{color:#ffb4b5}
+.win{text-align:center;margin-top:.8rem;animation:pop .5s ease-out}
+.win h3{margin:0;font-size:1.9rem;color:var(--gold)}
+.gift{font-size:4rem;line-height:1.1;animation:bounce 2s infinite}
+@keyframes pop{0%{transform:scale(.2);opacity:0}80%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@keyframes bounce{0%,20%,50%,80%,100%{transform:translateY(0)}40%{transform:translateY(-16px)}60%{transform:translateY(-8px)}}
+.box{margin:.9rem 0 0;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.28);border:1px dashed rgba(248,178,41,.6);text-align:left;overflow-wrap:anywhere;white-space:pre-wrap}
+.box b{display:block;color:var(--gold);margin-bottom:2px}
+.btn{display:inline-block;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;color:#fff;background:var(--red);cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.btn.ghost{background:var(--glass);box-shadow:none;border:1px solid var(--line)}
+.btn[disabled]{opacity:.6}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:1rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:.8rem}
+.count{text-align:center;padding:26px 8px}
+.count .n{font-size:5rem;color:var(--gold);line-height:1}
+.hidden{display:none!important}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:#000c;border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:99px;z-index:20;max-width:90vw;text-align:center}
+label{display:block;margin:.8rem 0 .25rem;font-weight:700;font-size:.92rem;color:#f1e8c9}
+input[type=text],textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.95);color:#222;font:inherit;font-size:1rem}
+textarea{min-height:76px;resize:vertical}
+.optrow{display:flex;gap:8px;align-items:center;margin:6px 0}
+.optrow input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--green)}
+.list{display:flex;flex-direction:column;gap:6px}
+.item{display:flex;gap:10px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);background:var(--glass);color:var(--ink);border-radius:12px;padding:10px;font:inherit;cursor:pointer}
+.item b{min-width:1.8em;color:var(--gold)}
+.item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:.75rem;background:var(--gold);color:#3a2a00;border-radius:99px;padding:1px 8px}
+.snow{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.snow i{position:absolute;top:-6%;color:#fff;opacity:.8;font-style:normal;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx),112vh,0) rotate(360deg)}}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.snow{display:none}.door.today:not(.solved),.gift{animation:none}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<main>
+ <h1 class="fancy" id="title"></h1>
+ <p class="sub" id="sub"></p>
+
+ <section id="vCal" class="hidden">
+  <div class="bar" id="bar"><i></i></div>
+  <div class="grid" id="grid"></div>
+ </section>
+
+ <section id="vWait" class="card count hidden">
+  <div class="n fancy" id="waitN"></div><div id="waitT"></div>
+  <div class="gift" id="waitG">🎄</div>
+ </section>
+
+ <section id="vDoor" class="card hidden">
+  <div class="top"><button class="btn ghost" id="back"></button><span id="tries"></span></div>
+  <h2 class="fancy" id="dTitle"></h2>
+  <div class="q" id="dQ"></div>
+  <div id="dOpts"></div>
+  <div class="msg" id="dMsg" role="status" aria-live="polite"></div>
+  <div id="dWin" class="win hidden"></div>
+ </section>
+
+ <section id="vAdmin" class="card hidden">
+  <div class="top"><button class="btn ghost" id="aBack"></button></div>
+  <h2 class="fancy" id="aTitle"></h2>
+  <div id="aBody"></div>
+ </section>
+
+ <section id="vErr" class="card hidden"><p id="errT" style="text-align:center"></p></section>
+ <div class="row hidden" id="adminRow"><button class="btn ghost" id="adminBtn" type="button"></button></div>
+</main>
+<div class="toast hidden" id="toast" role="status"></div>
+<script>
+(function () {
+'use strict';
+var TXT = {
+ de: {title:'Adventskalender', today:'Heute ist Türchen {n}.', last:'Letzte Chance: Bis zum 6. Januar kannst du Türchen nachholen.', done:'{s} von {u} Türchen gelöst',
+  lockedD:'Dieses Türchen öffnet sich am {n}. Dezember.', waitDays:'Noch {n} Tage bis zum 1. Dezember', waitDay:'Noch 1 Tag bis zum 1. Dezember', waitSub:'Gleich geht es los!',
+  closed:'Der Adventskalender macht Pause. Bis zum nächsten Dezember!', back:'‹ Kalender', door:'Türchen {n}', tries:'Versuch {n}', wrong:'Leider falsch. Probier es noch einmal!',
+  right:'Richtig! Du darfst das Türchen öffnen! 🎁', surprise:'Überraschung', fact:'Wusstest du?', solvedIn:'Beim {n}. Versuch gelöst', solvedFirst:'Gleich beim ersten Versuch gelöst!',
+  expired:'Der Link ist abgelaufen. Schließe diese Seite und öffne sie in der App neu.', fail:'Das hat nicht geklappt. Bitte versuche es noch einmal.', locked:'Dieses Türchen ist noch zu.',
+  manage:'✏️ Rätsel und Überraschungen bearbeiten', manageT:'Verwalten', question:'Frage', options:'Antworten (Punkt = richtig)', note:'Wusstest du? (nach dem Lösen)', rewardAll:'Überraschung für alle',
+  rewardWho:'Überraschung für', everyone:'Alle', rewardHint:'Leer = keine Überraschung. Bei einer Person leer = Text für alle.', saveRiddle:'Rätsel speichern', saveReward:'Überraschung speichern',
+  reset:'Auf Standard zurücksetzen', saved:'Gespeichert ✓', edited:'angepasst', hasReward:'Überraschung', answerHint:'Die richtige Antwort ist markiert.', optN:'Antwort {n}', confirmReset:'Dieses Rätsel auf den Standard zurücksetzen?'},
+ en: {title:'Advent calendar', today:'Today is door {n}.', last:'Last chance: you can catch up on doors until 6 January.', done:'{s} of {u} doors solved',
+  lockedD:'This door opens on {n} December.', waitDays:'{n} days until 1 December', waitDay:'1 day until 1 December', waitSub:'It starts soon!',
+  closed:'The advent calendar is resting. See you next December!', back:'‹ Calendar', door:'Door {n}', tries:'Try {n}', wrong:'Sorry, wrong. Try again!',
+  right:'Correct! You may open the door! 🎁', surprise:'Surprise', fact:'Did you know?', solvedIn:'Solved on try {n}', solvedFirst:'Solved on the first try!',
+  expired:'The link has expired. Close this page and open it again in the app.', fail:'That did not work. Please try again.', locked:'This door is still closed.',
+  manage:'✏️ Edit riddles and surprises', manageT:'Manage', question:'Question', options:'Answers (dot = correct)', note:'Did you know? (after solving)', rewardAll:'Surprise for everybody',
+  rewardWho:'Surprise for', everyone:'Everybody', rewardHint:'Empty = no surprise. For one person, empty = the text for everybody.', saveRiddle:'Save riddle', saveReward:'Save surprise',
+  reset:'Reset to default', saved:'Saved ✓', edited:'edited', hasReward:'surprise', answerHint:'The correct answer is marked.', optN:'Answer {n}', confirmReset:'Reset this riddle to the default?'}
+};
+var LANG = (document.documentElement.lang || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+function t(k, v) {
+ var s = (TXT[LANG][k] !== undefined ? TXT[LANG][k] : TXT.de[k]) || k;
+ for (var p in (v || {})) s = s.replace('{' + p + '}', v[p]);
+ return s;
+}
+var $ = function (id) { return document.getElementById(id); };
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+var m = location.pathname.match(/^(.*\/plugin-pages\/[^\/]+\/)/);
+var BASE = m ? m[1] : location.pathname.replace(/[^\/]*$/, '');
+var state = null, openDoor = 0;
+var wantDoor = (location.pathname.match(/\/open\/(\d{1,2})\/?$/) || [])[1];
+
+function api(path) {
+ return fetch(BASE + 'api/' + path, {cache: 'no-store', credentials: 'same-origin'}).then(function (r) {
+  if (r.status === 401 || r.status === 403 || r.status === 410) throw {expired: true};
+  if (!r.ok) throw {status: r.status};
+  return r.json();
+ }).then(function (j) { if (j && j.error) throw {status: j.status || 400}; return j; });
+}
+function fail(e) { if (e && e.expired) show('vErr', t('expired')); else toast(t('fail')); }
+function toast(text) {
+ var n = $('toast'); n.textContent = text; n.classList.remove('hidden');
+ clearTimeout(toast.t); toast.t = setTimeout(function () { n.classList.add('hidden'); }, 2600);
+}
+function show(view, err) {
+ ['vCal', 'vWait', 'vDoor', 'vAdmin', 'vErr'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
+ if (err) $('errT').textContent = err;
+ $('adminRow').classList.toggle('hidden', !(state && state.admin && (view === 'vCal' || view === 'vWait')));
+ window.scrollTo(0, 0);
+}
+
+/* ---------- calendar ---------- */
+function renderCalendar() {
+ var s = state; $('title').textContent = t('title');
+ $('adminBtn').textContent = t('manage');
+ if (s.phase === 'before') {
+  $('sub').textContent = t('waitSub');
+  $('waitN').textContent = s.days_until; $('waitT').textContent = s.days_until === 1 ? t('waitDay') : t('waitDays', {n: s.days_until});
+  show('vWait'); return;
+ }
+ if (s.phase === 'closed') {
+  $('sub').textContent = t('closed'); $('waitN').textContent = '❄'; $('waitT').textContent = '';
+  show('vWait'); return;
+ }
+ $('sub').textContent = s.today ? t('today', {n: s.today}) : t('last');
+ $('bar').firstChild.style.width = Math.round(100 * s.solved / 24) + '%';
+ $('bar').title = t('done', {s: s.solved, u: 24});
+ var g = clear($('grid'));
+ s.doors.forEach(function (d) {
+  var b = el('button', 'door ' + d.state + (d.day === s.today ? ' today' : ''));
+  b.type = 'button'; b.setAttribute('aria-label', t('door', {n: d.day}));
+  b.appendChild(el('b', null, String(d.day)));
+  b.appendChild(el('small', null, d.state === 'locked' ? '🔒' : d.state === 'solved' ? '🎁' : ''));
+  b.onclick = function () {
+   if (d.state === 'locked') { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); toast(t('lockedD', {n: d.day})); return; }
+   loadDoor(d.day);
+  };
+  g.appendChild(b);
+ });
+ show('vCal');
+}
+function loadCalendar() {
+ return api('state').then(function (s) {
+  state = s; renderCalendar();
+  if (wantDoor && s.phase === 'open') { var n = +wantDoor; wantDoor = null; if (n >= 1 && n <= s.unlocked) loadDoor(n); }
+ }).catch(fail);
+}
+
+/* ---------- a door ---------- */
+function loadDoor(n) {
+ api('door/' + n).then(function (d) { openDoor = n; renderDoor(d, false); }).catch(function (e) {
+  if (e && e.status === 404) { toast(t('locked')); loadCalendar(); } else fail(e);
+ });
+}
+function renderDoor(d, fresh) {
+ $('dTitle').textContent = t('door', {n: d.day}); $('dQ').textContent = d.question;
+ $('dMsg').textContent = ''; $('dMsg').className = 'msg'; clear($('dWin')).classList.add('hidden');
+ $('tries').textContent = d.attempts ? t('tries', {n: d.attempts + (d.solved ? 0 : 1)}) : '';
+ var box = clear($('dOpts'));
+ d.options.forEach(function (o) {
+  var b = el('button', 'opt', o.t); b.type = 'button'; b.dataset.i = o.i;
+  if (d.solved) { b.disabled = true; b.classList.add(o.i === d.answer_index ? 'good' : 'dim'); }
+  else b.onclick = function () { guess(d, b); };
+  box.appendChild(b);
+ });
+ if (d.solved) win(d, fresh);
+ show('vDoor');
+}
+function win(d, fresh) {
+ var w = clear($('dWin')); w.classList.remove('hidden');
+ if (fresh) { w.appendChild(el('div', 'gift', '🎁')); w.appendChild(el('h3', 'fancy', t('right'))); }
+ else w.appendChild(el('h3', 'fancy', '🎁'));
+ w.appendChild(el('div', null, d.attempts === 1 ? t('solvedFirst') : t('solvedIn', {n: d.attempts})));
+ if (d.reward) { var r = el('div', 'box'); r.appendChild(el('b', null, '🎅 ' + t('surprise'))); r.appendChild(document.createTextNode(d.reward)); w.appendChild(r); }
+ if (d.note) { var f = el('div', 'box'); f.appendChild(el('b', null, '💡 ' + t('fact'))); f.appendChild(document.createTextNode(d.note)); w.appendChild(f); }
+ var row = el('div', 'row'); var b = el('button', 'btn', t('back')); b.type = 'button'; b.onclick = loadCalendar; row.appendChild(b); w.appendChild(row);
+ if (fresh) { confetti(); try { w.scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (e) {} }
+}
+function guess(d, btn) {
+ var all = $('dOpts').querySelectorAll('.opt'); all.forEach(function (b) { b.disabled = true; });
+ api('answer/' + d.day + '/' + btn.dataset.i).then(function (r) {
+  if (r.correct) {
+   all.forEach(function (b) { b.disabled = true; if (b !== btn) b.classList.add('dim'); });
+   btn.classList.add('good');
+   d.solved = true; d.attempts = r.attempts; d.reward = r.reward; d.note = r.note; d.answer_index = r.answer_index;
+   $('tries').textContent = t('tries', {n: r.attempts}); $('dMsg').textContent = '';
+   win(d, !r.already);
+  } else {
+   btn.classList.add('bad'); d.attempts = r.attempts;
+   $('dMsg').textContent = t('wrong'); $('dMsg').className = 'msg bad';
+   $('tries').textContent = t('tries', {n: r.attempts + 1});
+   all.forEach(function (b) { b.disabled = b.classList.contains('bad'); });
+   if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
+  }
+ }).catch(function (e) { all.forEach(function (b) { b.disabled = b.classList.contains('bad'); }); fail(e); });
+}
+$('back').onclick = loadCalendar;
+
+/* ---------- admin ---------- */
+var adminData = null;
+function b64url(s) {
+ var bytes = new TextEncoder().encode(s), bin = '';
+ for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+ return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function send(op) {  // a page can only GET: the edit travels in small pieces through the page's path
+ var data = b64url(JSON.stringify(op)), size = 180, n = Math.ceil(data.length / size), tok = '';
+ for (var i = 0; i < 12; i++) tok += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36));
+ var p = Promise.resolve(null);
+ for (let k = 0; k < n; k++) p = p.then(function () { return api('admin/save/' + tok + '/' + k + '/' + n + '/' + data.slice(k * size, (k + 1) * size)); });
+ return p.then(function (r) { if (!r || !r.ok) throw {status: 400}; return r; });
+}
+function loadAdmin() {
+ return api('admin/data').then(function (d) { adminData = d; renderAdminList(); }).catch(fail);
+}
+function renderAdminList() {
+ $('aTitle').textContent = t('manageT');
+ var body = clear($('aBody')), list = el('div', 'list');
+ adminData.days.forEach(function (d) {
+  var b = el('button', 'item'); b.type = 'button';
+  b.appendChild(el('b', null, String(d.day))); b.appendChild(el('span', null, d.question));
+  if (d.customized) b.appendChild(el('em', 'tag', t('edited')));
+  if (d.reward || Object.keys(d.user_rewards).length) b.appendChild(el('em', 'tag', '🎅'));
+  b.onclick = function () { renderAdminEdit(d.day); };
+  list.appendChild(b);
+ });
+ body.appendChild(list); show('vAdmin');
+ $('aBack').textContent = t('back'); $('aBack').onclick = loadCalendar;
+}
+function renderAdminEdit(day, pick) {
+ var d = adminData.days.filter(function (x) { return x.day === day; })[0];
+ $('aTitle').textContent = t('door', {n: day});
+ $('aBack').onclick = function () { loadAdmin(); };
+ var body = clear($('aBody'));
+ function field(label, node) { body.appendChild(el('label', null, label)); body.appendChild(node); return node; }
+ var q = field(t('question'), el('textarea')); q.value = d.question; q.maxLength = 600;
+ body.appendChild(el('label', null, t('options')));
+ var radios = [], inputs = [];
+ for (var i = 0; i < 4; i++) {
+  var row = el('div', 'optrow'), r = el('input'); r.type = 'radio'; r.name = 'correct'; r.checked = d.answer_index === i; r.setAttribute('aria-label', t('answerHint'));
+  var inp = el('input'); inp.type = 'text'; inp.value = d.options[i]; inp.maxLength = 100; inp.placeholder = t('optN', {n: i + 1});
+  row.appendChild(r); row.appendChild(inp); body.appendChild(row); radios.push(r); inputs.push(inp);
+ }
+ var note = field(t('note'), el('textarea')); note.value = d.note; note.maxLength = 400;
+ var r1 = el('div', 'row'), save = el('button', 'btn', t('saveRiddle')), rst = el('button', 'btn ghost', t('reset'));
+ save.type = rst.type = 'button';
+ save.onclick = function () {
+  var idx = radios.findIndex(function (x) { return x.checked; });
+  save.disabled = true;
+  send({op: 'riddle', day: day, question: q.value, options: inputs.map(function (x) { return x.value; }), answer_index: idx, note: note.value})
+   .then(function () { toast(t('saved')); return loadAdmin(); }).then(function () { renderAdminEdit(day); }).catch(function (e) { save.disabled = false; e && e.expired ? fail(e) : toast(t('fail')); });
+ };
+ rst.onclick = function () {
+  if (!confirm(t('confirmReset'))) return;
+  send({op: 'reset', day: day}).then(function () { toast(t('saved')); return loadAdmin(); }).then(function () { renderAdminEdit(day); }).catch(fail);
+ };
+ r1.appendChild(save); r1.appendChild(rst); body.appendChild(r1);
+ body.appendChild(el('hr'));
+ var who = el('select'); var o0 = el('option', null, t('everyone')); o0.value = ''; who.appendChild(o0);
+ adminData.people.forEach(function (p) { var o = el('option', null, p.name); o.value = String(p.id); who.appendChild(o); });
+ field(t('rewardWho'), who);
+ var rew = field(t('surprise'), el('textarea')); rew.maxLength = 500;
+ body.appendChild(el('div', 'sub', t('rewardHint')));
+ function fill() { rew.value = who.value === '' ? d.reward : (d.user_rewards[who.value] || ''); }
+ who.value = pick || ''; who.onchange = fill; fill();
+ var sv = el('button', 'btn', t('saveReward')); sv.type = 'button';
+ sv.onclick = function () {
+  sv.disabled = true;
+  send({op: 'reward', day: day, text: rew.value, user_id: who.value === '' ? null : +who.value})
+   .then(function () { toast(t('saved')); var keep = who.value; return loadAdmin().then(function () { renderAdminEdit(day, keep); }); }).catch(function (e) { sv.disabled = false; e && e.expired ? fail(e) : toast(t('fail')); });
+ };
+ var r2 = el('div', 'row'); r2.appendChild(sv); body.appendChild(r2);
+ show('vAdmin');
+}
+$('adminBtn').onclick = loadAdmin;
+
+/* ---------- snow and confetti ---------- */
+(function snow() {
+ if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ var box = $('snow'), marks = ['❄', '❅', '❆', '•'];
+ for (var i = 0; i < 26; i++) {
+  var f = el('i', null, marks[i % marks.length]);
+  f.style.left = (Math.random() * 100) + '%'; f.style.fontSize = (8 + Math.random() * 14) + 'px';
+  f.style.animationDuration = (9 + Math.random() * 12) + 's'; f.style.animationDelay = (-Math.random() * 20) + 's';
+  f.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px'); f.style.opacity = .35 + Math.random() * .5;
+  box.appendChild(f);
+ }
+})();
+function confetti() {
+ var cv = $('fx'), ctx = cv.getContext && cv.getContext('2d'); if (!ctx) return;
+ var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
+ var colors = ['#d42426', '#f8b229', '#2f8f55', '#ffffff', '#6ec6ff', '#ff7ab8'], parts = [], n = reduce ? 40 : 150;
+ for (var i = 0; i < n; i++) parts.push({x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45, vx: (Math.random() - .5) * 16 * dpr, vy: (-Math.random() * 15 - 5) * dpr,
+  s: (5 + Math.random() * 7) * dpr, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: colors[i % colors.length]});
+ var start = performance.now();
+ (function frame(now) {
+  var age = now - start; ctx.clearRect(0, 0, W, H);
+  parts.forEach(function (p) {
+   p.vy += .45 * dpr; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+   ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.max(0, 1 - age / 4200);
+   ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .6); ctx.restore();
+  });
+  if (age < 4200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+ })(start);
+}
+$('title').textContent = t('title'); $('title').className = 'fancy';
+loadCalendar();
+})();
+</script>
+</body>
+</html>
