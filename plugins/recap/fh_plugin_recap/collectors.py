@@ -15,11 +15,12 @@ import html
 import json
 import re
 import secrets
+import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
-from urllib.parse import quote, urlencode, urlparse
+from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 import httpx
 
@@ -42,6 +43,20 @@ STEAM_SEARCH = "https://store.steampowered.com/api/storesearch/"
 STEAM_IMAGES = "https://cdn.cloudflare.steamstatic.com/steam/apps"
 STEAM_API = "https://api.steampowered.com"
 STEAM_RECENT_DAYS = 14  # the window of ``playtime_2weeks``
+PSN_AUTH = "https://ca.account.sony.com/api/authz/v3/oauth"
+PSN_API = "https://m.np.playstation.com"
+PSN_CLIENT_ID = "09515159-7237-4370-9b40-3806e67c0891"  # the public client id of the PlayStation app (same for everybody)
+PSN_BASIC = "MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A="  # its public client credentials
+PSN_REDIRECT = "com.scee.psxandroid.scecompcall://redirect"
+PSN_SCOPE = "psn:mobile.v2.core psn:clientapp"
+PSN_MAX_PAGES = 20  # pages of 200 titles (the game list) or 800 (trophy titles) at most
+PSN_MAX_TITLES = 30  # trophy lists read per build (two requests each)
+PSN_PAUSE = 0.25  # seconds between two detail requests (the API is unofficial: stay polite)
+PSN_TILES = 6
+PSN_TOP_GAMES = 5
+PSN_TROPHY_RANK = {"platinum": 4, "gold": 3, "silver": 2, "bronze": 1}
+PSN_CATEGORIES = {"ps5_native_game": "PS5", "ps4_game": "PS4"}
+PSN_TOKENS: Dict[str, Tuple[str, float]] = {}  # NPSSO digest -> (access token, monotonic expiry); memory only
 RA_API = "https://retroachievements.org/API"
 RA_MEDIA = "https://media.retroachievements.org"
 RA_RAREST = 6  # achievements with a badge picture in the story
@@ -87,6 +102,7 @@ class Config:
     ra_api_key: str = ""
     steam_id: str = ""
     steam_api_key: str = ""
+    psn_npsso: str = ""
 
     def sources(self) -> List[str]:
         """The statistics sources this person has connected (the soundtrack alone is not one)."""
@@ -101,7 +117,7 @@ class Config:
             found.append("podcasts")
         if self.immich_url and self.immich_key:
             found.append("photos")
-        if self.games_devices or (self.steam_id and self.steam_api_key):
+        if self.games_devices or (self.steam_id and self.steam_api_key) or self.psn_npsso:
             found.append("games")
         if self.ra_username and self.ra_api_key:
             found.append("retroachievements")
@@ -1115,14 +1131,153 @@ def merge_steam(rows: List[Dict[str, Any]], played: Dict[str, Dict[str, Any]]) -
     return out
 
 
+# --- PlayStation Network (unofficial API, the person's own NPSSO key) ---------------------------------------------
+# The NPSSO cookie value (64 characters, valid about two months) is exchanged for a short-lived access token the way the
+# PlayStation app does it. Like ES-DE and Steam, the game list only knows cumulative play time, so it gets a daily
+# snapshot (``store.write_psn``). Neither the NPSSO key nor a token is ever logged, stored or put into an error text.
+
+class PsnAuthError(Exception):
+    """The NPSSO key was rejected or has expired (a new one has to be entered)."""
+
+
+PSN_DURATION_RE = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:[.,]\d+)?)S)?)?$", re.IGNORECASE)
+
+
+def psn_seconds(value: Any) -> int:
+    """Seconds in an ISO-8601 duration (``PT12H34M5S``, ``P1DT2H``, ``PT30S``); 0 for anything unreadable."""
+    match = PSN_DURATION_RE.match(str(value or "").strip())
+    if not match:
+        return 0
+    days, hours, minutes, seconds = match.groups()
+    return int((int(days or 0) * 24 + int(hours or 0)) * 3600 + int(minutes or 0) * 60 + float((seconds or "0").replace(",", ".")))
+
+
+def _psn_unix(value: Any) -> int:
+    when = _ra_time(value) if value else None
+    return int(when.timestamp()) if when else 0
+
+
+async def psn_token(client, cfg: Config, force: bool = False) -> str:
+    """An access token for the NPSSO key (cached in memory until shortly before it expires). Raises ``PsnAuthError``
+    when Sony does not hand out a code (key expired or wrong)."""
+    cache_key = hashlib.sha256(cfg.psn_npsso.encode()).hexdigest()
+    cached = PSN_TOKENS.get(cache_key)
+    if cached and not force and cached[1] > time.monotonic():
+        return cached[0]
+    response = await client.get(f"{PSN_AUTH}/authorize", params={
+        "access_type": "offline", "client_id": PSN_CLIENT_ID, "redirect_uri": PSN_REDIRECT, "response_type": "code",
+        "scope": PSN_SCOPE}, headers={"Cookie": f"npsso={cfg.psn_npsso}"}, follow_redirects=False)
+    if response.status_code >= 500 or response.status_code == 429:
+        response.raise_for_status()
+    where = response.headers.get("location", "") if response.status_code in (301, 302, 303, 307, 308) else ""
+    code = (parse_qs(urlparse(where).query).get("code") or [""])[0]
+    if not code:
+        raise PsnAuthError("No code")
+    response = await client.post(f"{PSN_AUTH}/token", headers={"Authorization": "Basic " + PSN_BASIC}, data={
+        "code": code, "redirect_uri": PSN_REDIRECT, "grant_type": "authorization_code", "token_format": "jwt"})
+    if response.status_code in (400, 401, 403):
+        raise PsnAuthError("Code rejected")
+    response.raise_for_status()
+    body = response.json()
+    token = str(body.get("access_token") or "") if isinstance(body, dict) else ""
+    if not token:
+        raise PsnAuthError("No token")
+    PSN_TOKENS[cache_key] = (token, time.monotonic() + max(60, _whole(body.get("expires_in") or 3600) - 60))
+    return token
+
+
+async def psn_get(client, cfg: Config, path: str, params: Optional[dict] = None) -> Any:
+    """GET on the PlayStation API with the bearer token; one new login when the token was refused."""
+    for attempt in (0, 1):
+        token = await psn_token(client, cfg, force=attempt == 1)
+        response = await client.get(PSN_API + path, params=params, headers={"Authorization": "Bearer " + token})
+        if response.status_code in (401, 403):
+            if attempt:
+                raise PsnAuthError("Refused")
+            continue
+        response.raise_for_status()
+        return response.json()
+    raise PsnAuthError("Refused")  # pragma: no cover
+
+
+async def psn_library(client, cfg: Config) -> Dict[str, Dict[str, Any]]:
+    """``{title id: {name, seconds, category, first, last, image}}`` of the PS4 and PS5 games (play time in seconds, unix
+    times). An answer without titles raises, so it never becomes a snapshot that would make every game new next month."""
+    out: Dict[str, Dict[str, Any]] = {}
+    offset = 0
+    for _ in range(PSN_MAX_PAGES):
+        data = await psn_get(client, cfg, "/api/gamelist/v2/users/me/titles",
+                             {"categories": "ps4_game,ps5_native_game", "limit": 200, "offset": offset})
+        titles = data.get("titles") if isinstance(data, dict) else None
+        for t in titles if isinstance(titles, list) else []:
+            if not (isinstance(t, dict) and str(t.get("titleId") or "").strip()):
+                continue
+            image = str(t.get("imageUrl") or "").strip()
+            out[str(t["titleId"]).strip()] = {
+                "name": str(t.get("name") or "").strip(), "seconds": psn_seconds(t.get("playDuration")),
+                "category": str(t.get("category") or ""), "first": _psn_unix(t.get("firstPlayedDateTime")),
+                "last": _psn_unix(t.get("lastPlayedDateTime")), "image": image if _safe_feed_url(image) else ""}
+        nxt = data.get("nextOffset") if isinstance(data, dict) else None
+        if not (isinstance(nxt, int) and nxt > offset and titles):
+            break
+        offset = nxt
+    if not out:
+        raise LookupError("No PlayStation games visible")
+    return out
+
+
+def psn_delta(base: Optional[Dict[str, Any]], final: Dict[str, Any], start, end) -> Dict[str, Dict[str, Any]]:
+    """Per title the minutes played in [start, end): the end state minus the baseline (``base`` None = no snapshot before the
+    month). A title missing from the baseline counts from zero unless it was first played before the month (the list
+    just did not show it then). The game list has no "last two weeks" figure, so without a baseline only a title first played
+    inside the month and not touched after it counts, with its whole play time; older lifetime totals are never used.
+    Zero, negative and more than the month holds are dropped."""
+    cap = (end - start).total_seconds() / 60
+    out: Dict[str, Dict[str, Any]] = {}
+    for title_id, now in final.items():
+        if base is not None:
+            old = base.get(title_id)
+            if old is None and 0 < now["first"] < start.timestamp():
+                continue
+            seconds = now["seconds"] - (old["seconds"] if old else 0)
+            new = not old or old["seconds"] == 0
+        else:
+            if not (start.timestamp() <= now["first"] < end.timestamp() and now["last"] < end.timestamp()):
+                continue
+            seconds, new = now["seconds"], True
+        minutes = round(seconds / 60)
+        if 0 < minutes <= cap and now["name"]:
+            out[title_id] = {"name": now["name"], "minutes": minutes, "new": new,
+                             "system": PSN_CATEGORIES.get(now["category"], "PlayStation"), "image": now.get("image") or ""}
+    return out
+
+
+def psn_year_delta(base: Optional[Dict[str, Any]], first: Optional[Dict[str, Any]], final: Dict[str, Any], start, end):
+    """``(played, approx)`` for a year: exact with a baseline from before the year; else the growth since the first snapshot
+    inside the year (``approx``: play time before that snapshot is missing), else the first-month rule."""
+    if base is not None:
+        return psn_delta(base, final, start, end), False
+    return psn_delta(first, final, start, end), first is not None
+
+
+def merge_psn(rows: List[Dict[str, Any]], played: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Adds the PlayStation titles to the ES-DE/Steam rows, labelled PS5 or PS4. They always stay their own entries (a game
+    played on the PC or in an emulator is a different play time)."""
+    return rows + [{"name": v["name"], "system": v["system"], "minutes": v["minutes"], "sessions": 0, "cover": None,
+                    "new": v["new"], "_key": f"psn/{title_id}", "_psn": v["image"]} for title_id, v in played.items()]
+
+
 async def collect_games(client, cfg: Config, start, end, img: Path, base: Optional[Dict[str, Any]],
                         final: Optional[Dict[str, Any]] = None, covers: Optional[Covers] = None,
                         steam: Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]], Any] = (None, None, None),
-                        errors: Optional[Dict[str, str]] = None, year: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                        errors: Optional[Dict[str, str]] = None, year: Optional[Dict[str, Any]] = None,
+                        psn: Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]] = (None, None)) -> Dict[str, Any]:
     """The games of the month. ``final`` is the state at the end of the month (the first snapshot of the next month),
     else the current device files. ``steam`` is ``(baseline, end state, time of the end state)`` of the Steam library
     (the end state None = ask Steam now). A failing Steam request is noted in ``errors`` and leaves the ES-DE games.
-    ``year`` (annual recap) is ``{"first": earliest ES-DE snapshot in the year, "steam_first": same for Steam, "since": its day}``:
+    ``psn`` is ``(baseline, end state)`` of the PlayStation game list (the end state None = ask PSN now; a failure is
+    noted as ``errors["psn"]`` like Steam's). ``year`` (annual recap) is ``{"first": earliest ES-DE snapshot in the year,
+    "steam_first"/"psn_first": same for Steam/PSN, "since": its day}``:
     the result then also says whether the numbers are ``approx`` (see ``games_year_delta``)."""
     covers = covers or Covers()
     if final is None and cfg.games_devices:
@@ -1138,6 +1293,9 @@ async def collect_games(client, cfg: Config, start, end, img: Path, base: Option
         rows.append({"name": clean_game_name(rel), "system": system_label(system), "minutes": round(v["seconds"] / 60),
                      "sessions": v["sessions"], "cover": None, "new": v["new"], "_key": key})
     steam_played: Dict[str, Dict[str, Any]] = {}
+    psn_played: Dict[str, Dict[str, Any]] = {}
+    failures: Dict[str, BaseException] = {}
+    ok = False
     if cfg.steam_id and cfg.steam_api_key:
         steam_base, steam_final, steam_time = steam
         try:
@@ -1149,15 +1307,30 @@ async def collect_games(client, cfg: Config, start, end, img: Path, base: Option
             else:
                 steam_played, steam_approx = steam_year_delta(steam_base, year.get("steam_first"), steam_final, start, end, when)
                 approx = approx or steam_approx
-        except Exception as exc:  # noqa: BLE001 - the ES-DE games (if any) are still worth a story
-            if not final:
-                raise
-            if errors is not None:
-                errors["steam"] = describe_error(exc)
-    elif not final:
+            ok = True
+        except Exception as exc:  # noqa: BLE001 - the other games (if any) are still worth a story
+            failures["steam"] = exc
+    if cfg.psn_npsso:
+        psn_base, psn_final = psn
+        try:
+            if psn_final is None:
+                psn_final = await psn_library(client, cfg)
+            if year is None:
+                psn_played = psn_delta(psn_base, psn_final, start, end)
+            else:
+                psn_played, psn_approx = psn_year_delta(psn_base, (year or {}).get("psn_first"), psn_final, start, end)
+                approx = approx or psn_approx
+            ok = True
+        except Exception as exc:  # noqa: BLE001
+            failures["psn"] = exc
+    if not final and not ok:
+        if failures:
+            raise next(iter(failures.values()))
         raise LookupError("No game statistics readable")
+    if errors is not None:
+        errors.update({k: describe_error(v) for k, v in failures.items()})
     rows = [x for x in rows if x["minutes"] > 0 and x["name"]]
-    rows = merge_steam(rows, steam_played)
+    rows = merge_psn(merge_steam(rows, steam_played), psn_played)
     rows.sort(key=lambda x: (-x["minutes"], x["name"].casefold()))
     top = rows[:8]
     romm = Romm(client, cfg)
@@ -1166,6 +1339,13 @@ async def collect_games(client, cfg: Config, start, end, img: Path, base: Option
         """Steam's own picture for a known app, else RomM (title and cover) for everything but Steam/PC games, then
         the Steam store search, else None (placeholder)."""
         system, rel = row["_key"].split("/", 1)
+        if row.get("_psn"):
+            try:
+                path = await save_image(client, row["_psn"], img, f"gm-{slug(row['name'])}")
+            except COVER_ERRORS:
+                path = None
+            if path:
+                return path
         if row.get("_app"):
             try:
                 path = await steam_app_cover(client, img, row["_app"], f"gm-{slug(row['name'])}")
@@ -1174,7 +1354,7 @@ async def collect_games(client, cfg: Config, start, end, img: Path, base: Option
             if path:
                 return path
         hit = None
-        if system not in ("steam", "windows"):
+        if system not in ("steam", "windows", "psn"):
             hit = await romm.find(system, rel)
             if hit and str(hit.get("name") or "").strip():
                 row["name"] = str(hit["name"]).strip()
@@ -1192,6 +1372,7 @@ async def collect_games(client, cfg: Config, start, end, img: Path, base: Option
     for x in rows:
         x.pop("_key")
         x.pop("_app", None)
+        x.pop("_psn", None)
     systems: collections.Counter = collections.Counter()
     for x in rows:
         systems[x["system"]] += x["minutes"]
@@ -1427,7 +1608,106 @@ async def collect_pc_achievements(client, cfg: Config, start, end, img: Path, co
             "games_count": len(games), "games": clean(top_games), "rarest": clean(tiles), "awards": []}
 
 
-def merge_achievements(ra: Optional[Dict[str, Any]], pc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+# --- PlayStation trophies (same account, same NPSSO key) ---------------------------------------------------------
+# Trophy titles whose list changed in the period get a look at their trophies; the ones earned in the period count. A
+# platinum trophy earned in the period is a completed game (the "Geschafft" slide, like RetroAchievements' mastery).
+
+PSN_ID_RE = re.compile(r"^[A-Za-z0-9_]{1,40}$")
+
+
+def _psn_platform(value: Any) -> str:
+    text = str(value or "")
+    for label in ("PS5", "PS4"):
+        if label in text:
+            return label
+    return text.split(",")[0].strip() or "PlayStation"
+
+
+async def collect_psn_trophies(client, cfg: Config, start, end, img: Path, covers: Optional[Covers] = None) -> Dict[str, Any]:
+    """The trophies earned in [start, end), in the shape of the RetroAchievements block (``total``, ``games``, ``rarest``,
+    ``awards``) with ``source`` "psn" on every game and tile. ``points`` stay 0. At most ``PSN_MAX_TITLES`` titles are read."""
+    covers = covers or Covers()
+    lo, hi = start.timestamp(), end.timestamp()
+    titles: List[Dict[str, Any]] = []
+    offset = 0
+    for _ in range(PSN_MAX_PAGES):
+        data = await psn_get(client, cfg, "/api/trophy/v1/users/me/trophyTitles", {"limit": 800, "offset": offset})
+        items = data.get("trophyTitles") if isinstance(data, dict) else None
+        for t in items if isinstance(items, list) else []:
+            if isinstance(t, dict) and PSN_ID_RE.match(str(t.get("npCommunicationId") or "")) and _psn_unix(t.get("lastUpdatedDateTime")) >= lo:
+                titles.append(t)
+        total = data.get("totalItemCount") if isinstance(data, dict) else None
+        offset += len(items) if isinstance(items, list) else 0
+        if not (isinstance(items, list) and items and isinstance(total, int) and offset < total):
+            break
+    titles.sort(key=lambda t: -_psn_unix(t.get("lastUpdatedDateTime")))
+    rows: List[Dict[str, Any]] = []
+    games: List[Dict[str, Any]] = []
+    awards: List[Dict[str, Any]] = []
+    for n, t in enumerate(titles[:PSN_MAX_TITLES]):
+        comm, service = str(t["npCommunicationId"]), "trophy2" if t.get("npServiceName") == "trophy2" else "trophy"
+        name = str(t.get("trophyTitleName") or "").strip()
+        if not name:
+            continue
+        try:
+            if n:
+                await asyncio.sleep(PSN_PAUSE)
+            mine = await psn_get(client, cfg, f"/api/trophy/v1/users/me/npCommunicationIds/{comm}/trophyGroups/all/trophies",
+                                 {"npServiceName": service})
+            earned = {}
+            for x in mine.get("trophies") or []:
+                when = _psn_unix(x.get("earnedDateTime")) if isinstance(x, dict) and x.get("earned") else 0
+                if when and lo <= when < hi:
+                    earned[x.get("trophyId")] = (x, when)
+            if not earned:
+                continue
+            await asyncio.sleep(PSN_PAUSE)
+            info = await psn_get(client, cfg, f"/api/trophy/v1/npCommunicationIds/{comm}/trophyGroups/all/trophies",
+                                 {"npServiceName": service})
+            names = {x.get("trophyId"): x for x in info.get("trophies") or [] if isinstance(x, dict)}
+        except PsnAuthError:
+            raise
+        except COVER_ERRORS:
+            continue  # one title that cannot be read must not cost the others
+        platform = _psn_platform(t.get("trophyTitlePlatform"))
+        icon = str(t.get("trophyTitleIconUrl") or "")
+        for trophy_id, (x, when) in earned.items():
+            meta = names.get(trophy_id) or {}
+            kind = str(x.get("trophyType") or meta.get("trophyType") or "").lower()
+            try:
+                rate = float(meta.get("trophyEarnedRate"))
+            except (TypeError, ValueError):
+                rate = None
+            rows.append({"title": str(meta.get("trophyName") or "").strip() or f"Trophäe {trophy_id}",
+                         "description": str(meta.get("trophyDetail") or "").strip(), "points": 0, "true_points": 0, "hardcore": False,
+                         "game": name, "badge": None, "_badge": str(meta.get("trophyIconUrl") or "") or None, "time": when,
+                         "source": "psn", "_key": comm, "_rate": rate, "_kind": kind})
+            if kind == "platinum":
+                awards.append({"title": name, "console": platform, "kind": "platinum", "hardcore": True, "icon": None,
+                               "_icon": icon or None, "time": when})
+        games.append({"name": name, "console": platform, "count": len(earned), "points": 0, "icon": None,
+                      "_icon": icon or None, "source": "psn", "_key": comm})
+    games.sort(key=lambda g: (-g["count"], g["name"].casefold()))
+    top_games = games[:PSN_TOP_GAMES]
+    awards.sort(key=lambda a: (-a["time"], a["title"].casefold()))
+    awards = awards[:RA_MAX_AWARDS]
+    # The picture tiles: the rarest first (earn rate, when the API names one), platinum before gold on a tie, then the newest
+    rows.sort(key=lambda x: (x["_rate"] if x["_rate"] is not None else 101.0, -PSN_TROPHY_RANK.get(x["_kind"], 0), -x["time"], x["title"].casefold()))
+    tiles = rows[:PSN_TILES]
+
+    async def pic(url, name):
+        return await save_image(client, url, img, name) if url else None
+
+    await covers.fill([(x, "badge", (lambda x=x, n=n: pic(x["_badge"], f"psn-b{n}"))) for n, x in enumerate(tiles)]
+                      + [(g, "icon", (lambda g=g, n=n: pic(g["_icon"], f"psn-g{n}"))) for n, g in enumerate(top_games)]
+                      + [(a, "icon", (lambda a=a, n=n: pic(a["_icon"], f"psn-a{n}"))) for n, a in enumerate(awards)])
+    clean = lambda items: [{k: v for k, v in x.items() if k not in ("_key", "_icon", "_badge", "_rate", "_kind", "time")} for x in items]  # noqa: E731
+    kinds = collections.Counter(x["_kind"] for x in rows if x["_kind"] in PSN_TROPHY_RANK)
+    return {"total": len(rows), "points": 0, "true_points": 0, "hardcore": 0, "softcore": len(rows), "games_count": len(games),
+            "games": clean(top_games), "rarest": clean(tiles), "awards": clean(awards), "types": dict(kinds)}
+
+
+def _merge_pc(ra: Optional[Dict[str, Any]], pc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """RetroAchievements and PC/PS4 achievements as one block for the story. ``ra`` keeps its own meaning (points, hardcore,
     awards); ``ra_total``/``pc_total`` say where the numbers come from, games and tiles carry a ``source``."""
     ra, pc = ra or {}, pc or {}
@@ -1443,6 +1723,29 @@ def merge_achievements(ra: Optional[Dict[str, Any]], pc: Optional[Dict[str, Any]
     return {**ra, "total": ra["total"] + pc["total"], "games_count": ra.get("games_count", 0) + pc["games_count"],
             "games": games, "rarest": tiles, "ra_total": ra["total"], "pc_total": pc["total"],
             "ra_games_count": ra.get("games_count", 0), "pc_games_count": pc["games_count"]}
+
+
+def merge_achievements(ra: Optional[Dict[str, Any]], pc: Optional[Dict[str, Any]], psn: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """RetroAchievements, PC/PS4-port achievements and PlayStation trophies as one block for the story. The extra counts say where
+    the numbers come from (``ra_total``, ``pc_total``, ``psn_total``); games and tiles carry a ``source``, PlayStation's
+    platinum trophies are added to ``awards``."""
+    out = _merge_pc(ra, pc)
+    if not (psn or {}).get("total"):
+        return out
+    out = out or {"total": 0, "points": 0, "true_points": 0, "hardcore": 0, "softcore": 0, "games_count": 0, "games": [], "rarest": [], "awards": []}
+    out.setdefault("pc_total", 0)
+    out.setdefault("pc_games_count", 0)
+    out.setdefault("ra_total", out["total"] - out["pc_total"])
+    out.setdefault("ra_games_count", out.get("games_count", 0) - out["pc_games_count"])
+    for x in (out.get("games") or []) + (out.get("rarest") or []):
+        x.setdefault("source", "ra")
+    tiles = (out.get("rarest") or [])[:RA_RAREST - 2] + (psn.get("rarest") or [])[:2]
+    tiles += [x for x in (out.get("rarest") or [])[RA_RAREST - 2:] if len(tiles) < RA_RAREST]
+    games = sorted((out.get("games") or []) + (psn.get("games") or []), key=lambda g: (-g["count"], g["name"].casefold()))[:RA_TOP_GAMES]
+    return {**out, "total": out["total"] + psn["total"], "games_count": out.get("games_count", 0) + psn["games_count"],
+            "softcore": out.get("softcore", 0) + psn["total"], "games": games, "rarest": tiles,
+            "awards": ((out.get("awards") or []) + (psn.get("awards") or []))[:RA_MAX_AWARDS],
+            "psn_total": psn["total"], "psn_games_count": psn["games_count"], "psn_types": psn.get("types") or {}}
 
 
 # --- Soundtrack from Navidrome (Subsonic API) ------------------------------------------------------------------

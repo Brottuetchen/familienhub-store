@@ -404,7 +404,7 @@ def render(data):
         hard_html = (f'<p class="sub">{"Dein schwerster Erfolg" if hard and hard.get("points") else "Ein Erfolg des Jahres"}</p>'
                      f'<div class="yhard">{story.img(hard.get("badge"), "", hard["title"])}'
                      f'<div><b>{e(hard["title"])}</b><span>{e(hard["game"])} · {e(story.ach_meta(hard))}</span></div></div>' if hard else "")
-        names = {"mastered": "gemeistert", "completed": "abgeschlossen", "beaten": "durchgespielt", "beaten_soft": "durchgespielt"}
+        names = {"mastered": "gemeistert", "completed": "abgeschlossen", "beaten": "durchgespielt", "beaten_soft": "durchgespielt", "platinum": "platiniert"}
         aw = ra.get("awards") or []
         aw_html = ("<p class=\"sub\">Geschafft</p>" + _list([(a.get("icon"), a["title"], f'{e(a.get("console") or "")} · {names.get(a["kind"], "geschafft")}')
                                                              for a in aw[:3]])) if aw else ""
