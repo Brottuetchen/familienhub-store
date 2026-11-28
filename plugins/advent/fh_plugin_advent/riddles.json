@@ -109,15 +109,15 @@
  },
  {
   "day": 10,
-  "question": "Welches Weihnachtsgebäck trägt den Namen eines Ganges im Bergwerk?",
+  "question": "Nach welchem Gebäck ist der Dresdner Striezelmarkt benannt, einer der ältesten Weihnachtsmärkte Deutschlands?",
   "options": [
-   "Baumkuchen",
+   "Lebkuchen",
    "Stollen",
-   "Gugelhupf",
-   "Streuselkuchen"
+   "Spekulatius",
+   "Printen"
   ],
   "answer": "Stollen",
-  "note": "Die längliche Form soll an einen Stollen im Bergwerk erinnern. Der Dresdner Christstollen ist weltberühmt."
+  "note": "„Striezel“ ist ein alter Name für den Stollen. Den Striezelmarkt gibt es seit 1434."
  },
  {
   "day": 11,
