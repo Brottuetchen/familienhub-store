@@ -528,6 +528,75 @@
         "notifications"
       ],
       "min_hub_version": "1.0.0-beta.3"
+    },
+    {
+      "type": "plugin",
+      "id": "advent",
+      "name": {
+        "de": "Adventskalender",
+        "en": "Advent calendar"
+      },
+      "summary": {
+        "de": "24 Türchen mit Rätseln, pro Person gelöst, mit Konfetti, Überraschungen und täglicher Erinnerung.",
+        "en": "24 doors with riddles, solved per person, with confetti, surprises and a daily reminder."
+      },
+      "description": {
+        "de": "Ein Adventskalender mit 24 Türchen und einem Rätsel hinter jedem: Jede Person im Hub hat ihren eigenen Fortschritt. Türchen N öffnet sich am N. Dezember (Europe/Berlin), verpasste Türchen lassen sich bis zum 6. Januar nachholen. Die Antwort wird auf dem Hub geprüft, die richtige Lösung kommt erst nach dem Lösen zur Seite. Richtig geraten gibt es Konfetti und optional eine Überraschung, die der Admin pro Tag (oder pro Person) festlegt. Die 24 Rätsel sind mitgeliefert und lassen sich in der Seite bearbeiten. Täglich eine Erinnerung vom 1. bis 24. Dezember (Uhrzeit einstellbar, pro Person abschaltbar) und eine Karte auf „Heute“. Das Plugin speichert nur Dateien im Datenordner des Hubs und kontaktiert keine anderen Server. Die Rätsel und die Seite sind auf Deutsch. Benötigt Familienhub 1.1.0 oder neuer.",
+        "en": "An advent calendar with 24 doors and a riddle behind each one: every person on the hub has their own progress. Door N opens on December N (Europe/Berlin), missed doors can be caught up until January 6. The answer is checked on the hub, the right solution only reaches the page after solving. A right answer brings confetti and an optional surprise the admin sets per day (or per person). The 24 riddles are included and can be edited on the page. A daily reminder from December 1 to 24 (time configurable, can be switched off per person) and a card on Today. The plugin only stores files in the hub's data folder and contacts no other server. The riddles and the page are in German; the admin can replace the riddles. Needs Familienhub 1.1.0 or newer."
+      },
+      "author": "Familienhub",
+      "repo": "https://github.com/Brottuetchen/familienhub-store",
+      "path": "plugins/advent",
+      "sha": "0db67bf53696eb2dbc42df9c9203b90d7df90203",
+      "version": "1.0.0",
+      "screenshots": [
+        "screenshots/advent/1.png",
+        "screenshots/advent/2.png"
+      ],
+      "tags": [
+        "advent",
+        "christmas",
+        "riddles",
+        "family",
+        "today"
+      ],
+      "min_hub_version": "1.1.0"
+    },
+    {
+      "type": "plugin",
+      "id": "recap",
+      "name": {
+        "de": "Rückblick",
+        "en": "Recap"
+      },
+      "summary": {
+        "de": "Monats- und Jahresrückblick pro Person als Story: Serien, Musik, Hörbücher, Podcasts, Fotos und Spiele.",
+        "en": "A monthly and annual recap per person as a story: series, music, audiobooks, podcasts, photos and games."
+      },
+      "description": {
+        "de": "Baut am Monatsanfang für jede Person einen Rückblick als Story mit Zahlen, Postern, Fotos und Musikausschnitten. Quellen: Jellyfin (Playback Reporting), ListenBrainz, Audiobookshelf, Nextcloud GPodder Sync, Immich, ES-DE-Spielstatistiken, Steam, PlayStation, RetroAchievements und Navidrome (Soundtrack). Jede Person verbindet ihre eigenen Konten; der Admin trägt nur die Serveradressen ein. Alles wird beim Bauen auf dem Hub gespeichert, die Story lädt nichts von fremden Servern. Benachrichtigung, wenn der Rückblick fertig ist. Die Texte der Story sind auf Deutsch. Benötigt Familienhub 1.1.0 oder neuer.",
+        "en": "Builds a story for every person at the start of the month, with figures, posters, photos and music clips. Sources: Jellyfin (Playback Reporting), ListenBrainz, Audiobookshelf, Nextcloud GPodder Sync, Immich, ES-DE game statistics, Steam, PlayStation, RetroAchievements and Navidrome (soundtrack). Everybody connects their own accounts; the admin only enters the server addresses. Everything is stored on the hub at build time, the story loads nothing from other servers. A notification tells you when your recap is ready. The texts of the story are in German. Needs Familienhub 1.1.0 or newer."
+      },
+      "author": "Familienhub",
+      "repo": "https://github.com/Brottuetchen/familienhub-store",
+      "path": "plugins/recap",
+      "sha": "0db67bf53696eb2dbc42df9c9203b90d7df90203",
+      "version": "1.9.0",
+      "screenshots": [
+        "screenshots/recap/1.png",
+        "screenshots/recap/2.png",
+        "screenshots/recap/3.png",
+        "screenshots/recap/4.png"
+      ],
+      "tags": [
+        "recap",
+        "media",
+        "music",
+        "photos",
+        "story",
+        "games"
+      ],
+      "min_hub_version": "1.1.0"
     }
   ]
 }

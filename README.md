@@ -24,7 +24,7 @@ CI runs `tools/validate.py` on every pull request, and the tests of every plugin
 
 ## Currently listed
 
-All themes from the [theme gallery](https://github.com/Brottuetchen/familienhub-themes), each with a light and a dark screenshot, and seven official plugins. The plugins need Familienhub 1.0.0-beta.3 or newer. Each asks for its addresses and credentials during installation and has a connection test.
+All themes from the [theme gallery](https://github.com/Brottuetchen/familienhub-themes), each with a light and a dark screenshot, and nine official plugins. They need Familienhub 1.0.0 or newer, Recap and Advent calendar need 1.1.0. Plugins that connect a service ask for its address and credentials during installation and have a connection test.
 
 | Plugin | What it does |
 |---|---|
@@ -35,6 +35,8 @@ All themes from the [theme gallery](https://github.com/Brottuetchen/familienhub-
 | [Departures](plugins/departures) | Next departures at your stop, including delays and walking time. |
 | [Grocy](plugins/grocy) | Grocy as the shopping list, expiring stock on Today, daily hints for parents. |
 | [Tandoor](plugins/tandoor) | Tandoor as a recipe source: search, plan, ingredients to the shopping list. |
+| [Recap](plugins/recap) | A monthly and annual recap per person as a story: series, music, audiobooks, podcasts, photos and games (texts in German). |
+| [Advent calendar](plugins/advent) | 24 doors with riddles, progress per person, surprises set by the admin (in German). |
 
 Each plugin README says what was tested against the real service and what only against simulated answers.
 
