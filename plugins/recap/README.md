@@ -2,9 +2,9 @@
 
 A Familienhub plugin that builds a **monthly recap per person**, in the style of a music service's year in review: a tap-through story with big numbers, posters, photos, a calendar of your best viewing day, and a short soundtrack that crossfades from slide to slide.
 
-Per person means: the admin enters only the addresses of the services (and one Jellyfin server key). Everybody connects **their own** accounts under *More → My connections*, and only ever sees their own recap.
+Per person means: the admin enters only the addresses of the services (and one Jellyfin server key). Everybody connects **their own** accounts under *More → Settings → My connections*, and only ever sees their own recap.
 
-**Requires a Familienhub with personal plugin settings and plugin pages** (merged into `main` after 1.0.1). Older hubs refuse the manifest.
+**Requires a Familienhub with personal plugin settings and plugin pages** (1.1.0 or newer). Older hubs refuse the manifest.
 
 ## What a recap contains
 
@@ -86,7 +86,7 @@ Admin (server-wide), all optional:
 | `RECAP_NAVIDROME_URL` | Address of Navidrome. |
 | `RECAP_NEXTCLOUD_URL` | Address of Nextcloud (with the GPodder Sync app). |
 
-Personal (*More → My connections*), all optional; the form has a *Test connection* button that checks each filled source and answers with one short line per source:
+Personal (*More → Settings → My connections*), all optional; the form has a *Test connection* button that checks each filled source and answers with one short line per source:
 
 | Setting | Meaning |
 |---|---|

@@ -11,7 +11,7 @@ A Familienhub plugin: an **advent calendar with 24 doors and a riddle behind eve
 - **24 riddles are included** (`fh_plugin_advent/riddles.json`): Christmas and winter wordplay, trivia about Christmas customs, a few logic puzzles. No answer is used twice. Door 4 is, as every year, an absurdly hard physics question and clearly a joke.
 - **Surprises ("Überraschung").** The admin can attach a short text to every day, shown after solving. One text for everybody, optionally overridden for single persons.
 - **Editing.** Admins (admin flag or admin role) get a button "Rätsel und Überraschungen bearbeiten" on the calendar page: every riddle (question, four options, the right one, the "Wusstest du?" text) and every surprise can be changed, and a changed riddle can be reset to the shipped one. Changes are stored in the plugin's data folder and win over the shipped file. Already solved doors stay solved.
-- **Daily push.** On December 1 to 24 at the configured hour (default 7:00, Europe/Berlin) everybody who has not solved that day's door gets "Türchen N ist offen 🎄" (English users: "Door N is open 🎄"). Tapping it opens the page and goes straight to that door. A person is marked in their own data file *before* the push goes out, so nobody gets two pushes for a day, also across hub restarts. If the hub could not send the push (rate limit, error), the mark is taken back and the next run (every 10 minutes) tries again. Nothing is sent after 22:00. Each person can switch the reminder off under *More → My connections*, and everybody can silence plugin notifications in the notification settings.
+- **Daily push.** On December 1 to 24 at the configured hour (default 7:00, Europe/Berlin) everybody who has not solved that day's door gets "Türchen N ist offen 🎄" (English users: "Door N is open 🎄"). Tapping it opens the page and goes straight to that door. A person is marked in their own data file *before* the push goes out, so nobody gets two pushes for a day, also across hub restarts. If the hub could not send the push (rate limit, error), the mark is taken back and the next run (every 10 minutes) tries again. Nothing is sent after 22:00. Each person can switch the reminder off under *More → Settings → My connections*, and everybody can silence plugin notifications in the notification settings.
 - **Today card.** While the calendar is open, *Today* shows a card "Adventskalender" with today's door (open or solved) and how many of the open doors are solved. (Cards can only link to https addresses, so the card cannot open the page itself; open it under *More → Advent calendar*.)
 - **Look.** Snowflakes, a green and red Christmas look, confetti drawn on a small canvas. Everything is inline in one HTML file: no external fonts, scripts or images (the hub's content security policy would block them anyway). The headline font is "Mountains of Christmas" if installed, otherwise a handwriting-style system font. The page is phone first, with no horizontal scrolling and safe-area padding for the app's close button.
 
@@ -24,7 +24,7 @@ Admin (*More → Administration → Plugins & access*), both optional:
 | `ADVENT_NOTIFY_ENABLED` | Send the daily reminder. Default on. |
 | `ADVENT_NOTIFY_HOUR` | Full hour (0-23, Europe/Berlin) from which the reminder is sent. Default 7. |
 
-Personal (*More → My connections*):
+Personal (*More → Settings → My connections*):
 
 | Setting | Meaning |
 |---|---|
