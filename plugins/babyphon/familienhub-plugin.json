@@ -1,0 +1,82 @@
+{
+  "id": "babyphon",
+  "name": {
+    "de": "Babyphon",
+    "en": "Baby monitor"
+  },
+  "version": "1.0.0",
+  "description": {
+    "de": "Babyphon-Kachel auf „Heute“: schaltet das Babyphon in Home Assistant ein und aus und zeigt das Kamerabild live. Nur Erwachsene sehen sie.",
+    "en": "Baby monitor card on Today: switches the baby monitor in Home Assistant on and off and shows its camera live. Only grown-ups see it."
+  },
+  "author": "Familienhub",
+  "homepage": "https://github.com/Brottuetchen/familienhub-store",
+  "license": "MIT",
+  "min_hub_version": "1.1.1",
+  "package": ".",
+  "entry_point": "fh_plugin_babyphon.plugin:BabyphonPlugin",
+  "settings": [
+    {
+      "key": "BABYPHON_SWITCH",
+      "label": {
+        "de": "Schalter in Home Assistant",
+        "en": "Switch in Home Assistant"
+      },
+      "help": {
+        "de": "Der Helfer oder Schalter, der deine Babyphon-Automationen startet. Die Verbindung zu Home Assistant kommt aus dem Hub.",
+        "en": "The helper or switch that starts your baby monitor automations. The connection to Home Assistant comes from the hub."
+      },
+      "type": "text",
+      "required": true,
+      "example": "input_boolean.babyphon"
+    },
+    {
+      "key": "BABYPHON_STREAM_URL",
+      "label": {
+        "de": "Adresse des Live-Bilds",
+        "en": "Address of the live picture"
+      },
+      "help": {
+        "de": "Motion JPEG, zum Beispiel aus go2rtc. Leer = Kamera aus Home Assistant (nur etwa ein Bild pro Sekunde).",
+        "en": "Motion JPEG, for example from go2rtc. Empty = the camera in Home Assistant (only about one picture per second)."
+      },
+      "type": "url",
+      "required": false,
+      "example": "http://go2rtc.local:1984/api/stream.mjpeg?src=baby"
+    },
+    {
+      "key": "BABYPHON_STREAM_USER",
+      "label": {
+        "de": "Benutzername für das Live-Bild",
+        "en": "User name for the live picture"
+      },
+      "type": "text",
+      "required": false
+    },
+    {
+      "key": "BABYPHON_STREAM_PASSWORD",
+      "label": {
+        "de": "Passwort für das Live-Bild",
+        "en": "Password for the live picture"
+      },
+      "type": "password",
+      "required": false
+    },
+    {
+      "key": "BABYPHON_CAMERA",
+      "label": {
+        "de": "Kamera in Home Assistant",
+        "en": "Camera in Home Assistant"
+      },
+      "help": {
+        "de": "Ersatz, wenn oben keine Adresse steht.",
+        "en": "Used if there is no address above."
+      },
+      "type": "text",
+      "required": false,
+      "example": "camera.nursery"
+    }
+  ],
+  "hosts": [],
+  "capabilities": []
+}

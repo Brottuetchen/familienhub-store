@@ -28,6 +28,7 @@ All themes from the [theme gallery](https://github.com/Brottuetchen/familienhub-
 
 | Plugin | What it does |
 |---|---|
+| [Baby monitor](plugins/babyphon) | Switch the baby monitor in Home Assistant and see its camera live on the Today screen. |
 | [Immich](plugins/immich) | "On this day" photos from your Immich on the Today screen. |
 | [WebUntis](plugins/webuntis) | Children's timetable from WebUntis, with a push for cancellations and substitutions. |
 | [Screen time](plugins/screentime) | Internet time as a reward: unlocks a device on a Fritz!Box, AdGuard Home or Pi-hole and locks it again. |

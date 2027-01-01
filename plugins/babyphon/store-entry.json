@@ -1,0 +1,21 @@
+{
+  "type": "plugin",
+  "id": "babyphon",
+  "name": {"de": "Babyphon", "en": "Baby monitor"},
+  "summary": {
+    "de": "Schaltet das Babyphon in Home Assistant und zeigt die Kamera live auf „Heute“.",
+    "en": "Switches the baby monitor in Home Assistant and shows its camera live on Today."
+  },
+  "description": {
+    "de": "Eine Kachel auf „Heute“ mit Schalter: Sie legt einen Helfer oder Schalter in Home Assistant um, deine Automationen dort machen den Rest (Ton, Mitteilungen, Kamera). Solange das Babyphon an ist, zeigt die Kachel das Kamerabild live über die ganze Breite, zum Beispiel aus go2rtc. Nur Erwachsene sehen die Kachel. Adressen und Passwörter bleiben im Hub. Ton überträgt das Plugin nicht.",
+    "en": "A card on Today with a switch: it moves a helper or switch in Home Assistant, your automations there do the rest (sound, notifications, camera). While the baby monitor is on, the card shows the camera live across the full width, for example from go2rtc. Only grown-ups see the card. Addresses and passwords stay in the hub. The plugin does not carry sound."
+  },
+  "author": "Familienhub",
+  "repo": "https://github.com/Brottuetchen/familienhub-store",
+  "path": "plugins/babyphon",
+  "sha": "TBD",
+  "version": "1.0.0",
+  "screenshots": ["screenshots/babyphon/1.png", "screenshots/babyphon/2.png"],
+  "tags": ["baby", "camera", "home assistant", "today"],
+  "min_hub_version": "1.1.1"
+}
