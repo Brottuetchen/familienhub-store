@@ -12,7 +12,7 @@ A card on **Today** with a switch. It moves one helper or switch in Home Assista
 
 ## What you need
 
-- A Familienhub newer than 1.1.1, connected to Home Assistant (*Administration → Plugins & access → Home Assistant*).
+- Familienhub 1.2.0 or newer, connected to Home Assistant (*Administration → Plugins & access → Home Assistant*).
 - A helper in Home Assistant (*Settings → Devices & services → Helpers → Toggle*) that starts your automations.
 - A camera in Home Assistant, better with go2rtc.
 
