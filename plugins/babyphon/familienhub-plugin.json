@@ -12,7 +12,7 @@
   "author": "Familienhub",
   "homepage": "https://github.com/Brottuetchen/familienhub-store",
   "license": "MIT",
-  "min_hub_version": "1.1.1",
+  "min_hub_version": "1.2.0",
   "package": ".",
   "entry_point": "fh_plugin_babyphon.plugin:BabyphonPlugin",
   "settings": [

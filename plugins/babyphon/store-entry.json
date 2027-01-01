@@ -17,5 +17,5 @@
   "version": "1.0.0",
   "screenshots": ["screenshots/babyphon/1.png", "screenshots/babyphon/2.png"],
   "tags": ["baby", "camera", "home assistant", "today"],
-  "min_hub_version": "1.1.1"
+  "min_hub_version": "1.2.0"
 }
