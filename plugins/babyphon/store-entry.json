@@ -7,8 +7,8 @@
     "en": "Switches the baby monitor in Home Assistant and shows its camera live on Today."
   },
   "description": {
-    "de": "Eine Kachel auf „Heute“ mit Schalter: Sie legt einen Helfer oder Schalter in Home Assistant um, deine Automationen dort machen den Rest (Ton, Mitteilungen, Kamera). Solange das Babyphon an ist, zeigt die Kachel das Kamerabild live über die ganze Breite, zum Beispiel aus go2rtc. Nur Erwachsene sehen die Kachel. Adressen und Passwörter bleiben im Hub. Ton überträgt das Plugin nicht.",
-    "en": "A card on Today with a switch: it moves a helper or switch in Home Assistant, your automations there do the rest (sound, notifications, camera). While the baby monitor is on, the card shows the camera live across the full width, for example from go2rtc. Only grown-ups see the card. Addresses and passwords stay in the hub. The plugin does not carry sound."
+    "de": "Eine Kachel auf „Heute“ mit Schalter: Sie legt einen Helfer oder Schalter in Home Assistant um, deine Automationen dort machen den Rest (Ton, Mitteilungen, Kamera). Solange das Babyphon an ist, zeigt die Kachel das Kamerabild live über die ganze Breite, zum Beispiel aus go2rtc. Nur Erwachsene sehen die Kachel. Adressen und Passwörter bleiben im Hub. Ein Gerät, das als Display eingerichtet ist, spielt auch den Ton ab.",
+    "en": "A card on Today with a switch: it moves a helper or switch in Home Assistant, your automations there do the rest (sound, notifications, camera). While the baby monitor is on, the card shows the camera live across the full width, for example from go2rtc. Only grown-ups see the card. Addresses and passwords stay in the hub. A device set up as a display also plays the sound."
   },
   "author": "Familienhub",
   "repo": "https://github.com/Brottuetchen/familienhub-store",

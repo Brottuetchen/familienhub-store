@@ -2,7 +2,8 @@
 
 - The card has a switch. It moves one helper or switch in Home Assistant (``input_boolean.babyphon``); what happens
   then (sound, notifications, camera privacy) stays in your automations there.
-- While it is on, the card shows the camera live across the whole width.
+- While it is on, the card shows the camera live across the whole width. A device set up as a display also plays the
+  sound (``BABYPHON_SOUND_URL``).
 
 Only grown-ups (partner, admin) see the card: the camera stands in a bedroom. The hub's own Home Assistant connection
 is used, its address and token are not entered again. The app gets neither addresses nor passwords.
@@ -35,7 +36,7 @@ CARD_ID = "babyphon"
 NEEDS_HUB = "a Familienhub newer than 1.1.1 (cards with a switch and a moving picture)"
 REFRESH_SECONDS = 10
 TIMEOUT = 3.0
-STREAM_TEST_TIMEOUT = 10.0  # a camera that sleeps needs a few seconds for its first picture
+STREAM_TEST_TIMEOUT = 6.5  # a camera that sleeps needs a few seconds for its first picture
 SWITCH_RE = re.compile(r"^(input_boolean|switch)\.[a-z0-9_]+$")
 CAMERA_RE = re.compile(r"^camera\.[a-z0-9_]+$")
 
@@ -95,8 +96,9 @@ class BabyphonPlugin(Plugin):
             settings=(
                 Setting("BABYPHON_SWITCH", "Switch in Home Assistant"),
                 Setting("BABYPHON_STREAM_URL", "Address of the live picture", required=False),
-                Setting("BABYPHON_STREAM_USER", "User name for the live picture", required=False),
-                Setting("BABYPHON_STREAM_PASSWORD", "Password for the live picture", secret=True, required=False),
+                Setting("BABYPHON_SOUND_URL", "Address of the sound", required=False),
+                Setting("BABYPHON_STREAM_USER", "User name for picture and sound", required=False),
+                Setting("BABYPHON_STREAM_PASSWORD", "Password for picture and sound", secret=True, required=False),
                 Setting("BABYPHON_CAMERA", "Camera in Home Assistant", required=False),
             ),
         )
@@ -117,11 +119,15 @@ class BabyphonPlugin(Plugin):
         missing = self._missing()
         return {"status": "error", "message": missing[0]} if missing else None
 
+    @staticmethod
+    def _login() -> Dict[str, str]:
+        return _basic(_value("BABYPHON_STREAM_USER"), _value("BABYPHON_STREAM_PASSWORD"))
+
     def _source(self) -> Any:
         """The live picture: the named address, otherwise Home Assistant's own (slow) one."""
         url = _value("BABYPHON_STREAM_URL")
         if url:
-            return Live(url, _basic(_value("BABYPHON_STREAM_USER"), _value("BABYPHON_STREAM_PASSWORD")))
+            return Live(url, self._login())
         camera = _value("BABYPHON_CAMERA")
         if not CAMERA_RE.match(camera):
             return None
@@ -144,6 +150,8 @@ class BabyphonPlugin(Plugin):
         live = on and self._source() is not None
         card["switch"] = {"on": on, "confirm_off": text["confirm_off"]}
         card.update({"live": True, "wide": True, "lines": []} if live else {"lines": [text[state]]})
+        if on and _value("BABYPHON_SOUND_URL"):
+            card["sound"] = True
         return [card]
 
     async def card_switch(self, user, card_id, on, db):
@@ -169,6 +177,10 @@ class BabyphonPlugin(Plugin):
     async def card_live(self, user, card_id):
         return self._source() if card_id == CARD_ID and _grown_up(user) else None
 
+    async def card_sound(self, user, card_id):
+        url = _value("BABYPHON_SOUND_URL")
+        return Live(url, self._login()) if url and card_id == CARD_ID and _grown_up(user) else None
+
     async def test_settings(self, values):
         """Reads the switch from Home Assistant and opens the live picture, with the values as typed."""
         def fail(message: str, level: str = "error") -> Dict[str, Any]:
@@ -188,6 +200,14 @@ class BabyphonPlugin(Plugin):
             return fail(f"Home Assistant does not know {entity}")
         url = str(values.get("BABYPHON_STREAM_URL") or "").strip()
         camera = str(values.get("BABYPHON_CAMERA") or "").strip()
+        sound = str(values.get("BABYPHON_SOUND_URL") or "").strip()
+        headers = _basic(str(values.get("BABYPHON_STREAM_USER") or "").strip(),
+                         str(values.get("BABYPHON_STREAM_PASSWORD") or ""))
+        if sound and state == "on":
+            problem = await self._problem(sound, headers, "The sound", ("audio/aac", "audio/aacp", "audio/x-aac"),
+                                          "This address sends no AAC sound. With go2rtc it is /api/stream.aac?src=<name>")
+            if problem:
+                return fail(problem)
         if not url:
             if not camera:
                 return fail("The switch works. Without an address or a camera the card shows no picture", "warn")
@@ -201,21 +221,29 @@ class BabyphonPlugin(Plugin):
         if state == "off":
             return {"ok": True, "level": "info",
                     "message": "Switch found. Switch the baby monitor on to test the picture as well"}
-        headers = _basic(str(values.get("BABYPHON_STREAM_USER") or "").strip(),
-                         str(values.get("BABYPHON_STREAM_PASSWORD") or ""))
+        problem = await self._problem(url, headers, "The live picture", ("multipart/x-mixed-replace",),
+                                      "This address sends no motion JPEG. With go2rtc it is /api/stream.mjpeg?src=<name>")
+        if problem:
+            return fail(problem)
+        return {"ok": True, "level": "ok",
+                "message": "Switch found, live picture and sound run" if sound else "Switch found, live picture runs"}
+
+    @staticmethod
+    async def _problem(url: str, headers: Dict[str, str], what: str, kinds: tuple, wrong: str) -> Optional[str]:
+        """Opens a stream for a moment; what is wrong with it, or None."""
+        if not url.lower().startswith(("http://", "https://")):
+            return f"{what}: the address must start with http:// or https://"
         try:
             async with httpx.AsyncClient(timeout=STREAM_TEST_TIMEOUT, follow_redirects=False) as client:
                 async with client.stream("GET", url, headers=headers) as r:
                     status, kind = r.status_code, r.headers.get("content-type", "").lower()
         except (httpx.HTTPError, httpx.InvalidURL):
-            return fail("The live picture is not reachable. Check its address")
+            return f"{what} is not reachable. Check its address"
         if status in (401, 403):
-            return fail("The live picture refuses user name or password")
+            return f"{what} refuses user name or password"
         if status != 200:
-            return fail(f"The live picture answers with error {status}")
-        if not kind.startswith("multipart/x-mixed-replace"):
-            return fail("This address sends no motion JPEG. With go2rtc it is /api/stream.mjpeg?src=<name>")
-        return {"ok": True, "level": "ok", "message": "Switch found, live picture runs"}
+            return f"{what} answers with error {status}"
+        return None if kind.startswith(kinds) else wrong
 
     @staticmethod
     async def _known(entity: str) -> bool:

@@ -45,10 +45,24 @@
       "example": "http://go2rtc.local:1984/api/stream.mjpeg?src=baby"
     },
     {
+      "key": "BABYPHON_SOUND_URL",
+      "label": {
+        "de": "Adresse des Tons",
+        "en": "Address of the sound"
+      },
+      "help": {
+        "de": "AAC, zum Beispiel aus go2rtc. Nur ein Gerät, das als Display eingerichtet ist, spielt ihn ab.",
+        "en": "AAC, for example from go2rtc. Only a device set up as a display plays it."
+      },
+      "type": "url",
+      "required": false,
+      "example": "http://go2rtc.local:1984/api/stream.aac?src=baby"
+    },
+    {
       "key": "BABYPHON_STREAM_USER",
       "label": {
-        "de": "Benutzername für das Live-Bild",
-        "en": "User name for the live picture"
+        "de": "Benutzername für Bild und Ton",
+        "en": "User name for picture and sound"
       },
       "type": "text",
       "required": false
@@ -56,8 +70,8 @@
     {
       "key": "BABYPHON_STREAM_PASSWORD",
       "label": {
-        "de": "Passwort für das Live-Bild",
-        "en": "Password for the live picture"
+        "de": "Passwort für Bild und Ton",
+        "en": "Password for picture and sound"
       },
       "type": "password",
       "required": false

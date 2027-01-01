@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HA = "http://ha.test:8123"
 SWITCH = "input_boolean.babyphon"
 STREAM = "http://go2rtc.test:1984/api/stream.mjpeg?src=baby"
+SOUND = "http://go2rtc.test:1984/api/stream.aac?src=baby"
 MJPEG = {"content-type": "multipart/x-mixed-replace; boundary=frame"}
 PARENT = SimpleNamespace(id=1, is_admin=False, role="partner", language="de")
 
@@ -135,6 +136,18 @@ def test_where_the_picture_comes_from(ha, monkeypatch):
     assert base64.b64decode(live.headers["Authorization"].removeprefix("Basic ")) == b"cam:p:w"
 
 
+def test_sound_only_while_on_and_only_for_grown_ups(ha, monkeypatch):
+    monkeypatch.setenv("BABYPHON_SOUND_URL", SOUND)
+    monkeypatch.setenv("BABYPHON_STREAM_USER", "cam")
+    plugin = BabyphonPlugin()
+    assert "sound" not in cards()[0]
+    ha.state = "on"
+    assert cards()[0]["sound"] is True
+    live = asyncio.run(plugin.card_sound(PARENT, "babyphon"))
+    assert live.url == SOUND and live.headers["Authorization"].startswith("Basic ")
+    assert asyncio.run(plugin.card_sound(SimpleNamespace(id=3, is_admin=False, role="child"), "babyphon")) is None
+
+
 def test_needs_the_hubs_connection_to_home_assistant(ha, monkeypatch):
     from app.config import settings
 
@@ -153,11 +166,13 @@ def test_needs_the_hubs_connection_to_home_assistant(ha, monkeypatch):
     ("on", {"BABYPHON_STREAM_URL": STREAM}, httpx.Response(200, headers={"content-type": "text/html"}), False, "no motion JPEG"),
     ("on", {"BABYPHON_STREAM_URL": STREAM}, httpx.Response(401), False, "user name or password"),
     ("on", {"BABYPHON_STREAM_URL": "ftp://x"}, None, False, "http://"),
+    ("on", {"BABYPHON_SOUND_URL": SOUND}, None, False, "sends no AAC"),
     ("on", {"BABYPHON_CAMERA": "camera.nursery"}, None, False, "does not know camera.nursery"),
 ])
 def test_connection_test(ha, state, values, stream, ok, part):
     ha.state = state
     ha.http.get(f"{HA}/api/states/camera.nursery").mock(return_value=httpx.Response(404))
+    ha.http.get(SOUND).mock(return_value=httpx.Response(200, headers={"content-type": "audio/mpeg"}))
     if stream is not None:
         ha.http.get(STREAM).mock(return_value=stream)
     result = asyncio.run(BabyphonPlugin().test_settings({"BABYPHON_SWITCH": SWITCH, **values}))

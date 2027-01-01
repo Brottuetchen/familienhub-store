@@ -7,7 +7,8 @@ A card on **Today** with a switch. It moves one helper or switch in Home Assista
 - **Switch:** turns `input_boolean.…` or `switch.…` on and off. Before it goes off, the app asks. The card only changes once Home Assistant really reports the new state.
 - **Live picture:** motion JPEG, for example from [go2rtc](https://github.com/AlexxIT/go2rtc). *LIVE* stands on the picture only while new pictures arrive.
 - **Who sees it:** only grown-ups (partner, admin). Children and guests get neither card nor picture.
-- **No sound and no notifications.** Leave both to Home Assistant: an app card is no replacement for an alarm.
+- **Sound:** a device set up as a display (*More → Settings → Use as a display*, Android) plays it at full volume and sounds a warning tone when the connection breaks. Phones stay silent.
+- **No notifications.** Leave them to Home Assistant: an app is no replacement for an alarm.
 
 ## What you need
 
@@ -21,7 +22,8 @@ A card on **Today** with a switch. It moves one helper or switch in Home Assista
 |---|---|---|
 | `BABYPHON_SWITCH` | yes | the helper or switch, e.g. `input_boolean.babyphon` |
 | `BABYPHON_STREAM_URL` | no | address of the live picture, as the **hub** reaches it, e.g. `http://go2rtc.local:1984/api/stream.mjpeg?src=baby` |
-| `BABYPHON_STREAM_USER`, `BABYPHON_STREAM_PASSWORD` | no | if that address asks for them (Basic auth) |
+| `BABYPHON_SOUND_URL` | no | address of the sound (AAC), e.g. `http://go2rtc.local:1984/api/stream.aac?src=baby` |
+| `BABYPHON_STREAM_USER`, `BABYPHON_STREAM_PASSWORD` | no | if these addresses ask for them (Basic auth) |
 | `BABYPHON_CAMERA` | no | used without an address: the camera in Home Assistant, e.g. `camera.nursery`. Many cameras give only about one picture per second this way |
 
 ### go2rtc
