@@ -6,7 +6,8 @@ What it does:
   API (``GET /api/memories``), with fallbacks for older servers (``/api/assets/memory-lane``) and for album
   filters or archived photos (``POST /api/search/metadata``, one query per past year). Cached per day.
 - ``/api/plugins/immich/thumbnail/<asset id>``: the plugin's own authenticated route that streams a preview through
-  the hub (``proxy_image``) with the API key. It serves **only** assets the plugin itself picked for today.
+  the hub (``proxy_image``) with the API key. It serves **only** assets the plugin itself picked for today
+  or for the screensaver.
 - ``test_settings``: "Connected as <name>, Immich <version>".
 
 The plugin only reads. Nothing is written to Immich or to the hub's database. Needs Familienhub 1.0.0-beta.3
@@ -342,8 +343,30 @@ async def _photos_for_today(cfg: _Config, today: Optional[date] = None) -> List[
     return photos
 
 
+async def _random_photos(cfg: _Config, count: int) -> List[Dict[str, Any]]:
+    """Random photos for the screensaver of a display, from the chosen albums. Raises when Immich is down."""
+    body: Dict[str, Any] = {"size": count, "type": "IMAGE"}
+    if cfg.albums:
+        body["albumIds"] = cfg.albums
+    async with httpx.AsyncClient(timeout=TEST_TIMEOUT, follow_redirects=False) as client:
+        response = await client.post(f"{cfg.base}/api/search/random", json=body, headers=cfg.headers)
+    response.raise_for_status()
+    data = response.json()
+    photos = []
+    for asset in data if isinstance(data, list) else []:
+        asset_id = asset.get("id") if isinstance(asset, dict) else None
+        if not isinstance(asset_id, str) or not ASSET_ID_RE.match(asset_id) or asset.get("isTrashed") is True \
+                or str(asset.get("type", "IMAGE")).upper() != "IMAGE" \
+                or (asset.get("isArchived") is True and not cfg.archived):
+            continue
+        taken = _asset_date(asset)
+        photos.append({"id": asset_id, "date": taken.isoformat() if taken else None})
+    _remember(photos)
+    return photos
+
+
 def _remember(photos: List[Dict[str, Any]]) -> None:
-    """Only assets chosen for today may be fetched through the thumbnail route."""
+    """Only assets chosen for today or for the screensaver may be fetched through the thumbnail route."""
     now = time.monotonic()
     for stale in [k for k, t in _allowed.items() if t <= now]:
         del _allowed[stale]
@@ -435,7 +458,7 @@ class ImmichPlugin(Plugin):
         super().__init__(
             id=PLUGIN_ID,  # same as "id" in familienhub-plugin.json
             name="Immich: On this day",
-            version="1.1.0",
+            version="1.2.0",
             description="Photos from this day in earlier years, from Immich",
             capabilities=frozenset(),
             settings=(
@@ -477,6 +500,19 @@ class ImmichPlugin(Plugin):
         except Exception as exc:  # noqa: BLE001
             logger.warning("Immich card failed: %s", type(exc).__name__)
             return []
+
+    async def photos(self, user, count):
+        """Photos for the screensaver of a device set up as a display (hubs after 1.1.1 ask for them)."""
+        cfg = _Config.load()
+        if not COMPATIBLE or not cfg.base or not cfg.key:
+            return []
+        try:
+            found = await _random_photos(cfg, count)
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.warning("Immich random photos failed: %s", type(exc).__name__)
+            return []
+        lang = _language(user)
+        return [{"image": f"/api/plugins/{PLUGIN_ID}/thumbnail/{p['id']}", "caption": _date_text(p["date"], lang)} for p in found]
 
     async def test_settings(self, values):
         """Ping, then ``/api/users/me`` (checks the key) and the server version, with the values as typed."""
