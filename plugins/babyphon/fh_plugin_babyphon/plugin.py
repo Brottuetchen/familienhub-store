@@ -2,8 +2,9 @@
 
 - The card has a switch. It moves one helper or switch in Home Assistant (``input_boolean.babyphon``); what happens
   then (sound, notifications, camera privacy) stays in your automations there.
-- While it is on, the card shows the camera live across the whole width. A device set up as a display also plays the
-  sound (``BABYPHON_SOUND_URL``).
+- While it is on, the card shows the camera live across the whole width.
+- ``GET /api/plugins/babyphon/sound`` passes the sound on (AAC, ``BABYPHON_SOUND_URL``) for an app of your own, such as
+  a display in the kitchen. The Familienhub app itself stays silent.
 
 Only grown-ups (partner, admin) see the card: the camera stands in a bedroom. The hub's own Home Assistant connection
 is used, its address and token are not entered again. The app gets neither addresses nor passwords.
@@ -14,11 +15,17 @@ from __future__ import annotations
 import base64
 import logging
 import re
+import time
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
 import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
+from sqlalchemy.orm import Session
 
+from app.core.database import get_db
+from app.core.security import get_current_user
 from app.plugins import Plugin, Setting, get_setting
 
 try:
@@ -39,6 +46,10 @@ TIMEOUT = 3.0
 STREAM_TEST_TIMEOUT = 6.5  # a camera that sleeps needs a few seconds for its first picture
 SWITCH_RE = re.compile(r"^(input_boolean|switch)\.[a-z0-9_]+$")
 CAMERA_RE = re.compile(r"^camera\.[a-z0-9_]+$")
+SOUND_TYPES = ("audio/aac", "audio/aacp", "audio/x-aac")
+SOUND_SECONDS = 30 * 60  # then the app connects again, which checks its login again
+
+router = APIRouter(prefix=f"/api/plugins/{PLUGIN_ID}", tags=[PLUGIN_ID])
 
 TEXTS = {
     "de": {"title": "Babyphon", "on": "An", "off": "Aus", "confirm_off": "Babyphon wirklich ausschalten?",
@@ -73,6 +84,68 @@ def _basic(name: str, password: str) -> Dict[str, str]:
     return {"Authorization": "Basic " + base64.b64encode(f"{name}:{password}".encode()).decode()}
 
 
+def _login() -> Dict[str, str]:
+    return _basic(_value("BABYPHON_STREAM_USER"), _value("BABYPHON_STREAM_PASSWORD"))
+
+
+class _Sound(StreamingResponse):
+    """Passes the sound on and lets go of the source however the answer ends."""
+
+    def __init__(self, upstream: httpx.Response, client: httpx.AsyncClient, request: Request) -> None:
+        self._upstream, self._client, self._request = upstream, client, request
+        super().__init__(self._parts(), media_type="audio/aac",
+                         headers={"Cache-Control": "private, no-store", "X-Accel-Buffering": "no"})
+
+    async def _parts(self):
+        started = checked = time.monotonic()
+        try:
+            async for chunk in self._upstream.aiter_raw():
+                yield chunk
+                now = time.monotonic()
+                if now - checked >= 1:
+                    checked = now
+                    if now - started > SOUND_SECONDS or await self._request.is_disconnected():
+                        return
+        except httpx.HTTPError as exc:
+            logger.info("Sound ended: %s", type(exc).__name__)
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            await self._upstream.aclose()
+            await self._client.aclose()
+
+
+@router.get("/sound")
+async def sound(request: Request, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """The baby monitor's sound while it is on, for grown-ups."""
+    url = _value("BABYPHON_SOUND_URL")
+    if not url or not _grown_up(user):
+        raise HTTPException(404, "Not found")
+    try:
+        if await _state(_value("BABYPHON_SWITCH")) != "on":
+            raise HTTPException(404, "Not found")
+    except (httpx.HTTPError, ValueError):
+        pass  # Home Assistant is down: rather sound than silence
+    db.close()  # the sound runs for half an hour: give the database connection back now
+    client = httpx.AsyncClient(timeout=httpx.Timeout(10, read=20), follow_redirects=False)
+    try:
+        upstream = await client.send(client.build_request("GET", url, headers=_login()), stream=True)
+        kind = upstream.headers.get("content-type", "").lower()
+        if upstream.status_code != 200 or not kind.startswith(SOUND_TYPES):
+            logger.warning("The sound answered %s, %s", upstream.status_code, kind[:40])
+            await upstream.aclose()
+            raise HTTPException(502, "Sound not available")
+        return _Sound(upstream, client, request)
+    except BaseException as exc:
+        await client.aclose()
+        if isinstance(exc, (httpx.HTTPError, httpx.InvalidURL)):  # never the text: it may contain the address
+            logger.warning("The sound is not reachable: %s", type(exc).__name__)
+            raise HTTPException(502, "Sound not available") from None
+        raise
+
+
 async def _state(entity: str) -> Optional[str]:
     """The state of an entity, None if it does not exist. Raises ``httpx.HTTPError`` when Home Assistant is down."""
     base, headers = _ha()
@@ -103,6 +176,9 @@ class BabyphonPlugin(Plugin):
             ),
         )
 
+    def routers(self):
+        return [router]
+
     def _missing(self) -> List[str]:
         if not COMPATIBLE:
             return [f"Needs {NEEDS_HUB}"]
@@ -119,15 +195,11 @@ class BabyphonPlugin(Plugin):
         missing = self._missing()
         return {"status": "error", "message": missing[0]} if missing else None
 
-    @staticmethod
-    def _login() -> Dict[str, str]:
-        return _basic(_value("BABYPHON_STREAM_USER"), _value("BABYPHON_STREAM_PASSWORD"))
-
     def _source(self) -> Any:
         """The live picture: the named address, otherwise Home Assistant's own (slow) one."""
         url = _value("BABYPHON_STREAM_URL")
         if url:
-            return Live(url, self._login())
+            return Live(url, _login())
         camera = _value("BABYPHON_CAMERA")
         if not CAMERA_RE.match(camera):
             return None
@@ -150,8 +222,6 @@ class BabyphonPlugin(Plugin):
         live = on and self._source() is not None
         card["switch"] = {"on": on, "confirm_off": text["confirm_off"]}
         card.update({"live": True, "wide": True, "lines": []} if live else {"lines": [text[state]]})
-        if on and _value("BABYPHON_SOUND_URL"):
-            card["sound"] = True
         return [card]
 
     async def card_switch(self, user, card_id, on, db):
@@ -177,10 +247,6 @@ class BabyphonPlugin(Plugin):
     async def card_live(self, user, card_id):
         return self._source() if card_id == CARD_ID and _grown_up(user) else None
 
-    async def card_sound(self, user, card_id):
-        url = _value("BABYPHON_SOUND_URL")
-        return Live(url, self._login()) if url and card_id == CARD_ID and _grown_up(user) else None
-
     async def test_settings(self, values):
         """Reads the switch from Home Assistant and opens the live picture, with the values as typed."""
         def fail(message: str, level: str = "error") -> Dict[str, Any]:
@@ -204,7 +270,7 @@ class BabyphonPlugin(Plugin):
         headers = _basic(str(values.get("BABYPHON_STREAM_USER") or "").strip(),
                          str(values.get("BABYPHON_STREAM_PASSWORD") or ""))
         if sound and state == "on":
-            problem = await self._problem(sound, headers, "The sound", ("audio/aac", "audio/aacp", "audio/x-aac"),
+            problem = await self._problem(sound, headers, "The sound", SOUND_TYPES,
                                           "This address sends no AAC sound. With go2rtc it is /api/stream.aac?src=<name>")
             if problem:
                 return fail(problem)

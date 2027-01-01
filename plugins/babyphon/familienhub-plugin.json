@@ -51,8 +51,8 @@
         "en": "Address of the sound"
       },
       "help": {
-        "de": "AAC, zum Beispiel aus go2rtc. Nur ein Gerät, das als Display eingerichtet ist, spielt ihn ab.",
-        "en": "AAC, for example from go2rtc. Only a device set up as a display plays it."
+        "de": "AAC, zum Beispiel aus go2rtc. Für eine eigene App (siehe README), die Familienhub-App bleibt stumm.",
+        "en": "AAC, for example from go2rtc. For an app of your own (see the README), the Familienhub app stays silent."
       },
       "type": "url",
       "required": false,

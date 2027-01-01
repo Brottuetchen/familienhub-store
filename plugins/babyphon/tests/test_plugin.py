@@ -14,7 +14,11 @@ from types import SimpleNamespace
 import httpx
 import pytest
 import respx
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
+from app.core.database import get_db
+from app.core.security import get_current_user
 from app.plugins.hooks import sanitize_cards
 from app.plugins.manifest import validate_manifest
 from fh_plugin_babyphon.plugin import BabyphonPlugin
@@ -136,16 +140,32 @@ def test_where_the_picture_comes_from(ha, monkeypatch):
     assert base64.b64decode(live.headers["Authorization"].removeprefix("Basic ")) == b"cam:p:w"
 
 
-def test_sound_only_while_on_and_only_for_grown_ups(ha, monkeypatch):
+def test_sound_route_only_while_on_and_only_for_grown_ups(ha, monkeypatch):
+    who = {"user": PARENT}
+    app = FastAPI()
+    app.include_router(BabyphonPlugin().routers()[0])
+    app.dependency_overrides[get_current_user] = lambda: who["user"]
+    closed = []
+    app.dependency_overrides[get_db] = lambda: SimpleNamespace(close=lambda: closed.append(1))
+    ha.http.route(host="testserver").pass_through()
+    client = TestClient(app)
+    path = "/api/plugins/babyphon/sound"
+    assert client.get(path).status_code == 404  # no address
     monkeypatch.setenv("BABYPHON_SOUND_URL", SOUND)
     monkeypatch.setenv("BABYPHON_STREAM_USER", "cam")
-    plugin = BabyphonPlugin()
-    assert "sound" not in cards()[0]
+    assert client.get(path).status_code == 404  # switched off
     ha.state = "on"
-    assert cards()[0]["sound"] is True
-    live = asyncio.run(plugin.card_sound(PARENT, "babyphon"))
-    assert live.url == SOUND and live.headers["Authorization"].startswith("Basic ")
-    assert asyncio.run(plugin.card_sound(SimpleNamespace(id=3, is_admin=False, role="child"), "babyphon")) is None
+    route = ha.http.get(SOUND).mock(return_value=httpx.Response(200, headers={"content-type": "audio/aac"}, stream=httpx.ByteStream(b"\xff\xf1abc")))
+    r = client.get(path)
+    assert r.status_code == 200 and r.content == b"\xff\xf1abc" and r.headers["content-type"] == "audio/aac" and closed
+    assert route.calls.last.request.headers["authorization"].startswith("Basic ")
+    ha.http.get(SOUND).mock(return_value=httpx.Response(200, headers={"content-type": "text/html"}))
+    assert client.get(path).status_code == 502
+    ha.http.get(SOUND).mock(side_effect=httpx.ConnectError("boom http://go2rtc.test"))
+    r = client.get(path)
+    assert r.status_code == 502 and "go2rtc" not in r.text
+    who["user"] = SimpleNamespace(id=3, is_admin=False, role="child", language="de")
+    assert client.get(path).status_code == 404
 
 
 def test_needs_the_hubs_connection_to_home_assistant(ha, monkeypatch):
