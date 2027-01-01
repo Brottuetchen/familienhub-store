@@ -76,3 +76,7 @@ DATA_DIR=$(mktemp -d) PYTHONPATH=/path/to/familienhub/backend pytest
 ```
 
 MIT licensed.
+
+## For an app of your own
+
+`GET /api/plugins/immich/random?count=30` (signed in) returns random photos from the chosen albums as `{"items": [{"image", "caption"}]}`, for example for a photo frame. `image` is a path of this plugin's thumbnail route.

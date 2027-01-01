@@ -80,7 +80,7 @@ def test_manifest_is_valid_and_matches_the_code():
     manifest = validate_manifest(json.loads((ROOT / "familienhub-plugin.json").read_text()))
     plugin = ImmichPlugin()
     assert plugin.id == manifest["id"] == "immich"
-    assert manifest["version"] == "1.1.0" and manifest["min_hub_version"] == "1.0.0-beta.3"
+    assert manifest["version"] == "1.2.0" and manifest["min_hub_version"] == "1.0.0-beta.3"
     assert manifest["capabilities"] == [] and set(plugin.capabilities) <= set(manifest["capabilities"])
     assert {s.key for s in plugin.settings} == {s["key"] for s in manifest["settings"]}
     by_key = {s["key"]: s for s in manifest["settings"]}
@@ -113,7 +113,7 @@ def test_loads_like_an_installed_plugin(tmp_path):
         app = FastAPI()
         plugin = installer.load_plugin(app, manifest, root)
         paths = sorted(p for p in app.openapi()["paths"] if p.startswith("/api/plugins/"))
-        assert paths == ["/api/plugins/immich/thumbnail/{{asset_id}}"], paths
+        assert paths == ["/api/plugins/immich/random", "/api/plugins/immich/thumbnail/{{asset_id}}"], paths
         assert plugin.id == "immich" and plugin.has_test and plugin.active is False
         print("LOADED")
     """)
@@ -450,3 +450,23 @@ def test_connection_me_server_error_and_malformed(immich):
     assert "error 500" in run_test({"IMMICH_URL": BASE, "IMMICH_API_KEY": "k"})["message"]
     immich.get(f"{BASE}/api/users/me").mock(return_value=httpx.Response(200, text="nope"))
     assert run_test({"IMMICH_URL": BASE, "IMMICH_API_KEY": "k"})["ok"] is False
+
+
+def test_random_photos_route(configured, immich, monkeypatch):
+    monkeypatch.setenv("IMMICH_ALBUM_IDS", "3f0c9e1a-0000-4000-8000-000000000001")
+    route = immich.post(f"{BASE}/api/search/random").mock(return_value=httpx.Response(200, json=[
+        asset(A1, "2024-05-03T10:00:00.000Z"), asset(A2, type="VIDEO"), asset(A3, isArchived=True), {"id": "../x"}, "no",
+        asset(A4, "2026-10-01T10:00:00.000Z")]))
+    app = FastAPI()
+    app.include_router(ImmichPlugin().routers()[0])
+    app.dependency_overrides[get_current_user] = lambda: None
+    client = TestClient(app)
+    photos = client.get("/api/plugins/immich/random?count=7").json()["items"]
+    assert [p["image"] for p in photos] == [f"/api/plugins/immich/thumbnail/{a}" for a in (A1, A4)]
+    assert "2024" in photos[0]["caption"]
+    assert json.loads(route.calls.last.request.content) == \
+        {"size": 7, "type": "IMAGE", "albumIds": ["3f0c9e1a-0000-4000-8000-000000000001"]}
+    assert A1 in mod._allowed and A2 not in mod._allowed
+    immich.post(f"{BASE}/api/search/random").mock(return_value=httpx.Response(500))
+    assert client.get("/api/plugins/immich/random").status_code == 502
+    assert client.get("/api/plugins/immich/random?count=500").status_code == 422
