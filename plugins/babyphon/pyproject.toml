@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "familienhub-plugin-babyphon"
+version = "1.0.0"
+description = "Familienhub plugin: baby monitor card with a switch and a live camera, through Home Assistant"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+# Only what the hub does not ship (fastapi, httpx, pydantic ... come from the hub).
+dependencies = []
+
+[project.entry-points."familienhub.plugins"]
+babyphon = "fh_plugin_babyphon.plugin:BabyphonPlugin"
+
+[tool.setuptools.packages.find]
+include = ["fh_plugin_babyphon*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
