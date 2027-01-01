@@ -8,6 +8,8 @@ Home Assistant and the camera are simulated with respx.
 import asyncio
 import base64
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -155,10 +157,29 @@ def test_sound_route_only_while_on_and_only_for_grown_ups(ha, monkeypatch):
     monkeypatch.setenv("BABYPHON_STREAM_USER", "cam")
     assert client.get(path).status_code == 404  # switched off
     ha.state = "on"
-    route = ha.http.get(SOUND).mock(return_value=httpx.Response(200, headers={"content-type": "audio/aac"}, stream=httpx.ByteStream(b"\xff\xf1abc")))
+    # a real server, because a mocked answer cannot be passed on piece by piece
+    seen = []
+
+    class Camera(BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.headers["Authorization"])
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/aac")
+            self.end_headers()
+            self.wfile.write(b"\xff\xf1abc")
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Camera)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    ha.http.route(host="127.0.0.1").pass_through()
+    monkeypatch.setenv("BABYPHON_SOUND_URL", f"http://127.0.0.1:{server.server_port}/sound")
     r = client.get(path)
+    server.shutdown()
     assert r.status_code == 200 and r.content == b"\xff\xf1abc" and r.headers["content-type"] == "audio/aac" and closed
-    assert route.calls.last.request.headers["authorization"].startswith("Basic ")
+    assert seen[0].startswith("Basic ")
+    monkeypatch.setenv("BABYPHON_SOUND_URL", SOUND)
     ha.http.get(SOUND).mock(return_value=httpx.Response(200, headers={"content-type": "text/html"}))
     assert client.get(path).status_code == 502
     ha.http.get(SOUND).mock(side_effect=httpx.ConnectError("boom http://go2rtc.test"))
