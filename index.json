@@ -349,8 +349,8 @@
       "author": "Familienhub",
       "repo": "https://github.com/Brottuetchen/familienhub-store",
       "path": "plugins/immich",
-      "sha": "44a04997abb67fbce6278f668c7e968dace3e92b",
-      "version": "1.1.0",
+      "sha": "8f4d75094f59a93182991c9968dbbd607de8c1d7",
+      "version": "1.2.0",
       "screenshots": [
         "screenshots/immich/1.png",
         "screenshots/immich/2.png"
